@@ -1481,8 +1481,11 @@ fn build_pipeline_core(
         2,
         size,
     )?;
+    // Windows 11 solo permite quitar el borde amarillo de WGC si antes se pidió el acceso
+    // "sin borde"; sin esa petición, SetIsBorderRequired(false) falla.
+    request_borderless_access();
     let session = frame_pool.CreateCaptureSession(&item)?;
-    let _ = session.SetIsBorderRequired(false);
+    disable_capture_border(&session);
     set_capture_rate(&session, fps);
 
     // Límite de FPS: descartar frames antes de la copia GPU y del canal para no
@@ -2979,6 +2982,59 @@ fn output_dims(cap_w: u32, cap_h: u32, target_h: u32) -> (u32, u32) {
     let out_h = (target_h & !1).max(2);
     let out_w = ((((cap_w as u64 * out_h as u64) / cap_h as u64) as u32) & !1).max(2);
     (out_w, out_h)
+}
+
+// Pide a Windows el acceso a la captura sin borde (Windows.Graphics.Capture.GraphicsCaptureAccess,
+// disponible desde Windows 11). Se pide una sola vez por proceso y el resultado queda en caché:
+// las sesiones que se reconstruyen después (cambio de tamaño, device perdido) no lo repiten.
+// En Windows 10 la API no existe y la petición falla: se registra y se sigue grabando con el
+// borde, igual que si Windows deniega el acceso.
+fn request_borderless_access() {
+    use windows::Graphics::Capture::{GraphicsCaptureAccess, GraphicsCaptureAccessKind};
+    use windows::Security::Authorization::AppCapabilityAccess::AppCapabilityAccessStatus;
+
+    static REQUESTED: Once = Once::new();
+    REQUESTED.call_once(|| {
+        let result = GraphicsCaptureAccess::RequestAccessAsync(GraphicsCaptureAccessKind::Borderless)
+            .and_then(|op| op.get());
+        match result {
+            Ok(AppCapabilityAccessStatus::Allowed) => {
+                log::info!("captura: Windows concedió el acceso a la captura sin borde");
+            }
+            Ok(status) => {
+                let reason = if status == AppCapabilityAccessStatus::NotDeclaredByApp {
+                    " (la app empaquetada no declara graphicsCaptureWithoutBorder)"
+                } else {
+                    ""
+                };
+                log::warn!(
+                    "captura: acceso a la captura sin borde no concedido (estado {}){reason}; se mantiene el borde",
+                    status.0
+                );
+            }
+            Err(e) => {
+                log::warn!(
+                    "captura: no se pudo pedir el acceso a la captura sin borde ({e:?}); se mantiene el borde"
+                );
+            }
+        }
+    });
+}
+
+// Quita el borde amarillo que WGC dibuja alrededor de lo capturado. Antes se descartaba el
+// resultado; ahora se registra y, si la llamada fue bien, se relee la propiedad para confirmar
+// que Windows aplicó el cambio.
+fn disable_capture_border(session: &GraphicsCaptureSession) {
+    match session.SetIsBorderRequired(false) {
+        Ok(()) => match session.IsBorderRequired() {
+            Ok(false) => log::info!("captura: borde de captura desactivado"),
+            Ok(true) => log::warn!(
+                "captura: se pidió quitar el borde, pero Windows lo mantiene activo"
+            ),
+            Err(e) => log::warn!("captura: no se pudo comprobar si el borde sigue activo: {e:?}"),
+        },
+        Err(e) => log::warn!("captura: no se pudo quitar el borde de captura: {e:?}"),
+    }
 }
 
 // WGC limita FrameArrived a ~60 Hz por defecto mediante MinUpdateInterval. Lo bajamos a la
