@@ -993,8 +993,6 @@ pub fn run() {
     }
     builder
         .plugin(tauri_plugin_opener::init())
-        .plugin(tauri_plugin_updater::Builder::new().build())
-        .plugin(tauri_plugin_process::init())
         .setup(|app| {
             use tauri::Manager;
             if let Ok(dir) = app.path().app_log_dir() {

@@ -1,6 +1,6 @@
 {
   "name": "flashback",
-  "version": "1.32.2",
+  "version": "1.32.3",
   "description": "Captura y edición ligera de clips de juego para Windows",
   "type": "module",
   "scripts": {
@@ -17,9 +17,7 @@
     "@fontsource-variable/geist": "^5.2.9",
     "@fontsource-variable/outfit": "^5.3.0",
     "@tauri-apps/api": "^2",
-    "@tauri-apps/plugin-opener": "^2",
-    "@tauri-apps/plugin-process": "^2.3.1",
-    "@tauri-apps/plugin-updater": "^2.10.1"
+    "@tauri-apps/plugin-opener": "^2"
   },
   "devDependencies": {
     "@sveltejs/adapter-static": "^3.0.6",

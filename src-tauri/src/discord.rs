@@ -15,7 +15,7 @@ const APP_ID: &str = "1495797767245922498";
 // El sufijo cambia con el arte para que Discord no reutilice su imagen anterior en caché.
 const FLASHBACK_ASSET: &str =
     "https://raw.githubusercontent.com/kuzteen/Flashback/main/static/flashback-presence.png?v=transparent-1";
-const DOWNLOAD_URL: &str = "https://github.com/kuzteen/Flashback/releases/latest";
+const DOWNLOAD_URL: &str = "https://apps.microsoft.com/detail/9PFL85612BLR";
 const SUPPORT_URL: &str = "https://discord.gg/WckwXRrhrR";
 const AWAY_AFTER: Duration = Duration::from_secs(60);
 
