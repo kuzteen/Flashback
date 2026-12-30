@@ -12,9 +12,8 @@ use discord_rich_presence::activity::{Activity, Assets, Button, Timestamps};
 use discord_rich_presence::{DiscordIpc, DiscordIpcClient};
 
 const APP_ID: &str = "1495797767245922498";
-// El sufijo cambia con el arte para que Discord no reutilice su imagen anterior en caché.
-const FLASHBACK_ASSET: &str =
-    "https://raw.githubusercontent.com/kuzteen/Flashback/main/static/flashback-presence.png?v=transparent-1";
+// Asset subido a la aplicación de Discord en Rich Presence.
+const FLASHBACK_ASSET: &str = "flashback_transparent";
 const DOWNLOAD_URL: &str = "https://apps.microsoft.com/detail/9PFL85612BLR";
 const SUPPORT_URL: &str = "https://discord.gg/WckwXRrhrR";
 const AWAY_AFTER: Duration = Duration::from_secs(60);
