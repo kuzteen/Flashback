@@ -14,7 +14,8 @@ use windows::Graphics::Capture::{
 use windows::Graphics::DirectX::Direct3D11::IDirect3DDevice;
 use windows::Graphics::DirectX::DirectXPixelFormat;
 use windows::Win32::Foundation::{E_POINTER, HANDLE, HMODULE, HWND, LPARAM, LUID, RECT, SYSTEMTIME};
-use windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_HARDWARE;
+use windows::Win32::Graphics::Direct3D::{D3D_DRIVER_TYPE_HARDWARE, D3D_DRIVER_TYPE_UNKNOWN};
+use windows::Win32::Graphics::Dxgi::IDXGIAdapter;
 use windows::Win32::Graphics::Direct3D11::{
     D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext, ID3D11Multithread, ID3D11Texture2D,
     D3D11_BIND_RENDER_TARGET, D3D11_BIND_SHADER_RESOURCE,
@@ -99,10 +100,14 @@ fn default_capture_adapter_luid() -> Result<LUID> {
 }
 mod monitors;
 use monitors::{
-    enum_monitors, monitor_info, resolve_game_window, resolve_target_item, screen_number,
+    enum_monitors, monitor_info, resolve_game_window, resolve_monitor, resolve_target_item,
+    screen_number,
 };
 mod livemux;
 use livemux::{mux_replay, LiveMux};
+mod dxgi;
+mod method;
+use method::{parse_pref, resolve as resolve_backend, wgc_borderless_supported, Backend};
 
 // Helper genérico de Media Foundation (lee un blob de un IMFMediaType); lo usan tanto el
 // pipeline como el muxer, por eso vive aquí y es visible para los submódulos.
@@ -119,7 +124,7 @@ pub(super) fn blob(mt: &IMFMediaType, key: &GUID) -> Option<Vec<u8>> {
 }
 
 #[derive(Default)]
-struct Stats {
+pub(super) struct Stats {
     frames: AtomicU64,
     width: AtomicU32,
     height: AtomicU32,
@@ -223,6 +228,7 @@ fn audio_inputs() -> Result<Vec<AudioInput>> {
     Ok(out)
 }
 
+#[allow(clippy::too_many_arguments)]
 pub fn start(
     target: String,
     out_dir: String,
@@ -232,6 +238,7 @@ pub fn start(
     mic: bool,
     mic_device: String,
     encoder_pref: String,
+    capture_method: String,
 ) -> std::result::Result<bool, String> {
     let mut guard = STATE.lock_ok();
     if let Some(m) = guard.as_ref() {
@@ -258,7 +265,7 @@ pub fn start(
 
     let fps = clamp_fps(fps);
     log::info!(
-        "grabación manual: iniciando pipeline propio ({source}; objetivo={target}, {fps} fps, calidad={quality}, {resolution}p, mic={mic}, encoder={encoder_pref})"
+        "grabación manual: iniciando pipeline propio ({source}; objetivo={target}, {fps} fps, calidad={quality}, {resolution}p, mic={mic}, encoder={encoder_pref}, captura={capture_method})"
     );
     let factor = bitrate_factor(&quality);
     let stats = Arc::new(Stats::default());
@@ -275,7 +282,7 @@ pub fn start(
             contain_panic("capture", || {
                 capture_thread(
                     target, out_dir, fps, factor, resolution, mic, mic_device,
-                    encoder_pref, stop_t, stats_t, result_t, ready_tx,
+                    encoder_pref, capture_method, stop_t, stats_t, result_t, ready_tx,
                 )
             })
         })
@@ -392,6 +399,7 @@ fn capture_thread(
     mic: bool,
     mic_device: String,
     encoder_pref: String,
+    capture_method: String,
     stop: Arc<(Mutex<bool>, Condvar)>,
     stats: Arc<Stats>,
     result: Arc<Mutex<Option<String>>>,
@@ -405,13 +413,12 @@ fn capture_thread(
 
     // Mismo pipeline que el Instant Replay (encoder de vídeo con VBR limpio + AAC), pero
     // volcando los paquetes a un muxer en directo (LiveMux) en vez de al ring buffer.
-    let (pipe, mux, video_sink) = match resolve_target_item(&target).and_then(|item| {
-        build_manual(
-            &stats, item, &out_dir, fps, factor, resolution, mic, mic_device,
-            &encoder_pref,
-        )
-        .map_err(|e| format!("{e:?}"))
-    }) {
+    let (pipe, mux, video_sink) = match build_manual(
+        &stats, &target, &out_dir, fps, factor, resolution, mic, mic_device,
+        &encoder_pref, &capture_method,
+    )
+    .map_err(|e| format!("{e:?}"))
+    {
         Ok(v) => {
             let _ = ready.send(Ok(()));
             v
@@ -802,6 +809,7 @@ pub fn start_replay(
     mic: bool,
     mic_device: String,
     encoder_pref: String,
+    capture_method: String,
     // Se invoca cuando la captura se re-arma contra otra ventana del juego (modo Aplicación),
     // para que la UI vuelva a mostrar el toast "Listo para clipear". Desacopla capture.rs de
     // Tauri: lib.rs pasa un cierre que emite el evento.
@@ -817,7 +825,7 @@ pub fn start_replay(
 
     let fps = clamp_fps(fps);
     log::info!(
-        "replay: iniciando (objetivo={target}, {seconds} s, {fps} fps, calidad={quality}, {resolution}p, mic={mic}, encoder={encoder_pref})"
+        "replay: iniciando (objetivo={target}, {seconds} s, {fps} fps, calidad={quality}, {resolution}p, mic={mic}, encoder={encoder_pref}, captura={capture_method})"
     );
     let factor = bitrate_factor(&quality);
     let stop = Arc::new(AtomicBool::new(false));
@@ -835,7 +843,7 @@ pub fn start_replay(
             contain_panic("replay", || {
                 replay_thread(
                     target, seconds, fps, factor, resolution, mic, mic_device,
-                    encoder_pref, stop_t, buf_t, stats, ready_tx, on_retarget, card_text,
+                    encoder_pref, capture_method, stop_t, buf_t, stats, ready_tx, on_retarget, card_text,
                 )
             })
         })
@@ -1016,6 +1024,7 @@ fn replay_thread(
     mic: bool,
     mic_device: String,
     encoder_pref: String,
+    capture_method: String,
     stop: Arc<AtomicBool>,
     buffer: Arc<Mutex<ReplayBuffer>>,
     stats: Arc<Stats>,
@@ -1050,13 +1059,11 @@ fn replay_thread(
         if stop.load(Ordering::SeqCst) {
             break;
         }
-        let built = resolve_target_item(&target).and_then(|item| {
-            build_replay(
-                &buffer, &stats, item, fps, factor, resolution, mic,
-                mic_device.clone(), &encoder_pref, window_mode, &card_text,
-            )
-            .map_err(|e| format!("{e:?}"))
-        });
+        let built = build_replay(
+            &buffer, &stats, &target, fps, factor, resolution, mic,
+            mic_device.clone(), &encoder_pref, &capture_method, window_mode, &card_text,
+        )
+        .map_err(|e| format!("{e:?}"));
         match built {
             Ok(pipe) => {
                 last_err = None;
@@ -1138,13 +1145,54 @@ fn wait_or_stop(stop: &Arc<AtomicBool>, dur: Duration) -> bool {
 // Cierra un pipeline de replay: primero las fuentes (WGC + audio) y solo después se suelta
 // el pipeline, para que el flush final del audio vea las colas completas.
 fn teardown_replay(mut pipe: ReplayPipeline) {
-    let _ = pipe.frame_pool.RemoveFrameArrived(pipe.token);
-    let _ = pipe.session.Close();
+    pipe.capture.stop();
     for track in &mut pipe.audio_tracks {
         track.stop();
     }
-    let _ = pipe.frame_pool.Close();
     drop(pipe);
+}
+
+enum CaptureSession {
+    Wgc {
+        frame_pool: Direct3D11CaptureFramePool,
+        session: GraphicsCaptureSession,
+        token: i64,
+    },
+    Dxgi(DxgiCapture),
+}
+
+impl CaptureSession {
+    fn start(&self) -> Result<()> {
+        match self {
+            CaptureSession::Wgc { session, .. } => session.StartCapture(),
+            CaptureSession::Dxgi(_) => Ok(()),
+        }
+    }
+
+    fn stop(&mut self) {
+        match self {
+            CaptureSession::Wgc { frame_pool, session, token } => {
+                let _ = frame_pool.RemoveFrameArrived(*token);
+                let _ = session.Close();
+                let _ = frame_pool.Close();
+            }
+            CaptureSession::Dxgi(dxgi) => dxgi.stop(),
+        }
+    }
+}
+
+struct DxgiCapture {
+    stop: Arc<AtomicBool>,
+    handle: Option<JoinHandle<()>>,
+}
+
+impl DxgiCapture {
+    fn stop(&mut self) {
+        self.stop.store(true, Ordering::SeqCst);
+        if let Some(h) = self.handle.take() {
+            let _ = h.join();
+        }
+    }
 }
 
 struct ReplayPipeline {
@@ -1169,9 +1217,7 @@ struct ReplayPipeline {
     // una vez. Cada entrega lleva su propio IMFSample ligero: el encoder asíncrono retiene la
     // muestra y un frame duplicado se entrega varias veces seguidas.
     input_buffers: Vec<(ID3D11Texture2D, IMFMediaBuffer)>,
-    frame_pool: Direct3D11CaptureFramePool,
-    session: GraphicsCaptureSession,
-    token: i64,
+    capture: CaptureSession,
     rx: mpsc::Receiver<(SendTex, i64, u64)>,
     // Contexto del ring BGRA (lo comparte con el handler): el worker lee `seq` para
     // detectar frames stale (ring reciclado mientras esperaban en cola).
@@ -1299,11 +1345,20 @@ struct SwReadback {
 // Media Foundation para codificar por hardware compartiendo el device), más su equivalente
 // WinRT IDirect3DDevice, que es lo que consume el frame pool.
 fn create_device() -> Result<(ID3D11Device, IDirect3DDevice)> {
+    create_device_on(None)
+}
+
+fn create_device_on(adapter: Option<&IDXGIAdapter>) -> Result<(ID3D11Device, IDirect3DDevice)> {
     let mut device: Option<ID3D11Device> = None;
+    let driver = if adapter.is_some() {
+        D3D_DRIVER_TYPE_UNKNOWN
+    } else {
+        D3D_DRIVER_TYPE_HARDWARE
+    };
     unsafe {
         D3D11CreateDevice(
-            None,
-            D3D_DRIVER_TYPE_HARDWARE,
+            adapter,
+            driver,
             HMODULE::default(),
             D3D11_CREATE_DEVICE_BGRA_SUPPORT | D3D11_CREATE_DEVICE_VIDEO_SUPPORT,
             None,
@@ -1314,6 +1369,10 @@ fn create_device() -> Result<(ID3D11Device, IDirect3DDevice)> {
         )?;
     }
     let device = device.ok_or_else(null_out)?;
+    wrap_winrt_device(device)
+}
+
+fn wrap_winrt_device(device: ID3D11Device) -> Result<(ID3D11Device, IDirect3DDevice)> {
     let dxgi: IDXGIDevice = device.cast()?;
     // Prioridad de scheduling GPU máxima para este device (dentro de nuestro proceso).
     let _ = unsafe { dxgi.SetGPUThreadPriority(7) };
@@ -1325,6 +1384,314 @@ fn create_device() -> Result<(ID3D11Device, IDirect3DDevice)> {
 fn adapter_luid_for_device(device: &ID3D11Device) -> Result<LUID> {
     let dxgi: IDXGIDevice = device.cast()?;
     unsafe { Ok(dxgi.GetAdapter()?.GetDesc()?.AdapterLuid) }
+}
+
+struct DxgiTarget {
+    device: ID3D11Device,
+    output: windows::Win32::Graphics::Dxgi::IDXGIOutput,
+    width: u32,
+    height: u32,
+    hwnd: isize,
+    monitor: isize,
+}
+
+fn prepare_dxgi(target: &str) -> Result<DxgiTarget> {
+    let (hmon, hwnd, width, height) = if target == "window" {
+        let hwnd = resolve_game_window().ok_or_else(|| {
+            windows::core::Error::new(
+                windows::core::HRESULT(0x80004005u32 as i32),
+                "No hay ventana de juego para capturar",
+            )
+        })?;
+        let hmon = dxgi::monitor_for_window(hwnd);
+        let (width, height) = dxgi::window_capture_size(hwnd)?;
+        (hmon, hwnd.0 as isize, width, height)
+    } else {
+        let hmon = resolve_monitor(target).ok_or_else(|| {
+            windows::core::Error::new(windows::core::HRESULT(0x80070002u32 as i32), "Monitor no encontrado")
+        })?;
+        let (width, height) = dxgi::monitor_capture_size(hmon)?;
+        (hmon, 0, width, height)
+    };
+    let found = dxgi::find_output(hmon)?;
+    let device = dxgi::create_device_on_adapter(&found.adapter)?;
+    // Abrir y soltar la duplicación aquí detecta RDP / sesión sin output antes de montar
+    // el encoder; el hilo de captura la vuelve a abrir.
+    {
+        let mut probe = dxgi::Duplicator::open(&device, found.output.clone())?;
+        if let Ok(Some(_)) = probe.acquire(200) {
+            probe.release();
+        }
+    }
+    Ok(DxgiTarget {
+        device,
+        output: found.output,
+        width,
+        height,
+        hwnd,
+        monitor: hmon.0 as isize,
+    })
+}
+
+fn ingest_captured_texture(
+    feed: &FeedCtx,
+    tex: &ID3D11Texture2D,
+    t: i64,
+    selector: &SlotSelector,
+    interval: i64,
+    stats: &Stats,
+    blt_err_logged: &AtomicBool,
+) {
+    if !selector.keep(t, interval) {
+        return;
+    }
+    let counter = feed.next.fetch_add(1, Ordering::Relaxed) as u64;
+    let idx = counter as usize % feed.ring.len();
+    let dst = feed.ring[idx].clone();
+    let written = match &feed.direct {
+        Some(d) => match d.blt(tex, &dst) {
+            Ok(()) => true,
+            Err(e) => {
+                if !blt_err_logged.swap(true, Ordering::Relaxed) {
+                    log::warn!("captura: fallo del procesador de vídeo: {e:?}");
+                }
+                false
+            }
+        },
+        None => {
+            unsafe { feed.ctx.CopyResource(&dst, tex) };
+            true
+        }
+    };
+    if written {
+        // Publica el contador DESPUÉS de escribir: el worker que vea este seq sabe
+        // que el contenido ya está.
+        feed.seq[idx].store(counter, Ordering::Release);
+        let _ = feed.tx.send((SendTex(dst), t, counter));
+    }
+    stats.frames.fetch_add(1, Ordering::Relaxed);
+}
+
+#[allow(clippy::too_many_arguments)]
+fn start_dxgi_capture(
+    device: ID3D11Device,
+    output: windows::Win32::Graphics::Dxgi::IDXGIOutput,
+    feed: Arc<FeedCtx>,
+    stats: Arc<Stats>,
+    selector: Arc<SlotSelector>,
+    interval: i64,
+    fps: u32,
+    width: u32,
+    height: u32,
+    detect_resize: bool,
+    size_changed: Arc<AtomicBool>,
+    device_lost: Arc<AtomicBool>,
+    blt_err_logged: Arc<AtomicBool>,
+    hwnd: isize,
+    monitor: isize,
+) -> Result<DxgiCapture> {
+    // Copia intermedia BGRA con BIND_SHADER_RESOURCE: la textura de DuplicateOutput no
+    // siempre sirve como input del Video Processor, y además hay que soltar el frame
+    // (ReleaseFrame) antes del siguiente Acquire. En modo ventana el scratch es el
+    // recorte del cliente, no el monitor entero.
+    let scratch = create_bgra_textures(&device, width, height, 1)?
+        .pop()
+        .ok_or_else(null_out)?;
+    let stop = Arc::new(AtomicBool::new(false));
+    let stop_t = stop.clone();
+    let handle = std::thread::Builder::new()
+        .name("flashback-dxgi".into())
+        .spawn(move || {
+            contain_panic("dxgi", || {
+                run_dxgi_capture(
+                    device, output, feed, stats, selector, interval, fps, width, height,
+                    detect_resize, size_changed, device_lost, blt_err_logged, scratch, stop_t,
+                    hwnd, monitor,
+                )
+            })
+        })
+        .map_err(|e| windows::core::Error::new(windows::core::HRESULT(0x80004005u32 as i32), e.to_string()))?;
+    Ok(DxgiCapture { stop, handle: Some(handle) })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn run_dxgi_capture(
+    device: ID3D11Device,
+    output: windows::Win32::Graphics::Dxgi::IDXGIOutput,
+    feed: Arc<FeedCtx>,
+    stats: Arc<Stats>,
+    selector: Arc<SlotSelector>,
+    interval: i64,
+    fps: u32,
+    width: u32,
+    height: u32,
+    detect_resize: bool,
+    size_changed: Arc<AtomicBool>,
+    device_lost: Arc<AtomicBool>,
+    blt_err_logged: Arc<AtomicBool>,
+    scratch: ID3D11Texture2D,
+    stop: Arc<AtomicBool>,
+    hwnd: isize,
+    monitor: isize,
+) {
+    unsafe {
+        let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+    }
+    let _mmcss = MmcssTask::new("Capture");
+    let timeout_ms = ((fps_interval(fps) / 20_000) as u32).clamp(1, 16);
+    let mut duplicator = match dxgi::Duplicator::open(&device, output) {
+        Ok(d) => d,
+        Err(e) => {
+            log::error!("captura DXGI: no se pudo duplicar el output: {e:?}");
+            device_lost.store(true, Ordering::SeqCst);
+            unsafe { CoUninitialize() };
+            return;
+        }
+    };
+    let ctx = feed.ctx.clone();
+    let mut lost_retries = 0u32;
+    let window_mode = hwnd != 0;
+    let hwnd = HWND(hwnd as *mut _);
+    let monitor = HMONITOR(monitor as *mut _);
+
+    while !stop.load(Ordering::SeqCst)
+        && !size_changed.load(Ordering::Relaxed)
+        && !device_lost.load(Ordering::Relaxed)
+    {
+        if window_mode {
+            if dxgi::monitor_for_window(hwnd).0 != monitor.0 {
+                size_changed.store(true, Ordering::Relaxed);
+                break;
+            }
+            if detect_resize {
+                if let Ok((cw, ch)) = dxgi::window_capture_size(hwnd) {
+                    if size_changed_enough(width, height, cw, ch) {
+                        size_changed.store(true, Ordering::Relaxed);
+                        break;
+                    }
+                }
+            }
+        }
+        match duplicator.acquire(timeout_ms) {
+            Ok(Some(frame)) => {
+                lost_retries = 0;
+                if window_mode {
+                    stats.width.store(width, Ordering::Relaxed);
+                    stats.height.store(height, Ordering::Relaxed);
+                    if dxgi::window_is_capturable(hwnd) {
+                        if let Some(copied) = crop_window_to_scratch(
+                            &ctx, &scratch, &frame, hwnd, monitor, width, height,
+                        ) {
+                            if copied {
+                                ingest_captured_texture(
+                                    &feed, &scratch, frame.time_hns, &selector, interval, &stats, &blt_err_logged,
+                                );
+                            }
+                        }
+                    }
+                    // Minimizada, oculta o fuera de este monitor: no se ingiere frame nuevo.
+                    // El pump retiene el último y, en Instant Replay, el cartel de fuera de foco.
+                } else {
+                    stats.width.store(frame.width, Ordering::Relaxed);
+                    stats.height.store(frame.height, Ordering::Relaxed);
+                    if detect_resize {
+                        let cw = frame.width & !1;
+                        let ch = frame.height & !1;
+                        if cw >= 2 && ch >= 2 && size_changed_enough(width, height, cw, ch) {
+                            duplicator.release();
+                            size_changed.store(true, Ordering::Relaxed);
+                            break;
+                        }
+                    }
+                    if copy_monitor_frame(&ctx, &scratch, &frame, width, height) {
+                        ingest_captured_texture(
+                            &feed, &scratch, frame.time_hns, &selector, interval, &stats, &blt_err_logged,
+                        );
+                    }
+                }
+                duplicator.release();
+            }
+            Ok(None) => {}
+            Err(e) if dxgi::is_access_lost(&e) => {
+                lost_retries += 1;
+                log::warn!("captura DXGI: ACCESS_LOST, reabriendo duplicación ({lost_retries})");
+                std::thread::sleep(Duration::from_millis(50));
+                if duplicator.recreate().is_err() && lost_retries >= 40 {
+                    device_lost.store(true, Ordering::SeqCst);
+                    break;
+                }
+            }
+            Err(e) => {
+                if device_removed(&device) {
+                    device_lost.store(true, Ordering::SeqCst);
+                    break;
+                }
+                log::warn!("captura DXGI: AcquireNextFrame falló: {e:?}");
+                std::thread::sleep(Duration::from_millis(8));
+            }
+        }
+    }
+    unsafe { CoUninitialize() };
+}
+
+fn copy_monitor_frame(
+    ctx: &ID3D11DeviceContext,
+    scratch: &ID3D11Texture2D,
+    frame: &dxgi::AcquiredFrame,
+    width: u32,
+    height: u32,
+) -> bool {
+    if frame.width < width || frame.height < height {
+        return false;
+    }
+    if frame.width == width && frame.height == height {
+        unsafe { ctx.CopyResource(scratch, &frame.tex) };
+        return true;
+    }
+    let src_box = windows::Win32::Graphics::Direct3D11::D3D11_BOX {
+        left: 0,
+        top: 0,
+        front: 0,
+        right: width,
+        bottom: height,
+        back: 1,
+    };
+    unsafe {
+        ctx.CopySubresourceRegion(scratch, 0, 0, 0, 0, &frame.tex, 0, Some(&src_box));
+    }
+    true
+}
+
+fn crop_window_to_scratch(
+    ctx: &ID3D11DeviceContext,
+    scratch: &ID3D11Texture2D,
+    frame: &dxgi::AcquiredFrame,
+    hwnd: HWND,
+    monitor: HMONITOR,
+    width: u32,
+    height: u32,
+) -> Option<bool> {
+    let client = dxgi::window_client_screen(hwnd)?;
+    let rc = dxgi::monitor_rect(monitor).ok()?;
+    let (src_x, src_y, crop_w, crop_h) =
+        method::crop_on_monitor(client, (rc.left, rc.top, rc.right, rc.bottom))?;
+    let copy_w = crop_w.min(width).min(frame.width.saturating_sub(src_x));
+    let copy_h = crop_h.min(height).min(frame.height.saturating_sub(src_y));
+    if copy_w < 2 || copy_h < 2 {
+        return Some(false);
+    }
+    let src_box = windows::Win32::Graphics::Direct3D11::D3D11_BOX {
+        left: src_x,
+        top: src_y,
+        front: 0,
+        right: src_x + copy_w,
+        bottom: src_y + copy_h,
+        back: 1,
+    };
+    unsafe {
+        ctx.CopySubresourceRegion(scratch, 0, 0, 0, 0, &frame.tex, 0, Some(&src_box));
+    }
+    Some(true)
 }
 
 // Núcleo del pipeline de codificación compartido por el Instant Replay y la grabación
@@ -1342,11 +1709,12 @@ struct PipelineCore {
 #[allow(clippy::too_many_arguments)]
 fn build_pipeline_core(
     stats: &Arc<Stats>,
-    item: GraphicsCaptureItem,
+    target: &str,
     fps: u32,
     factor: f64,
     resolution: u32,
     encoder_pref: &str,
+    capture_method: &str,
     window_mode: bool,
     card_text: Option<&str>,
     // El Instant Replay reconstruye el pipeline si la ventana cambia de tamaño; la grabación
@@ -1354,16 +1722,74 @@ fn build_pipeline_core(
     detect_resize: bool,
 ) -> Result<PipelineCore> {
     ensure_mf();
-    let (device, d3d_device) = create_device()?;
+    let pref = parse_pref(capture_method);
+    let borderless = wgc_borderless_supported(method::os_build());
+    let mut backend = resolve_backend(pref);
+
+    let mut item: Option<GraphicsCaptureItem> = None;
+    let mut d3d_device: Option<IDirect3DDevice> = None;
+    let mut dxgi_output: Option<windows::Win32::Graphics::Dxgi::IDXGIOutput> = None;
+    let mut dxgi_hwnd = 0isize;
+    let mut dxgi_monitor = 0isize;
+    let device;
+    let width;
+    let height;
+    let mut size = windows::Graphics::SizeInt32 { Width: 0, Height: 0 };
+
+    if backend == Backend::Dxgi {
+        match prepare_dxgi(target) {
+            Ok(dxgi_target) => {
+                device = dxgi_target.device;
+                dxgi_output = Some(dxgi_target.output);
+                width = dxgi_target.width;
+                height = dxgi_target.height;
+                dxgi_hwnd = dxgi_target.hwnd;
+                dxgi_monitor = dxgi_target.monitor;
+                size.Width = width as i32;
+                size.Height = height as i32;
+            }
+            Err(e) => {
+                log::warn!("captura: Desktop Duplication no disponible ({e:?}); se usa WGC");
+                backend = Backend::Wgc;
+                let capture_item = resolve_target_item(target).map_err(|s| {
+                    windows::core::Error::new(windows::core::HRESULT(0x80004005u32 as i32), s)
+                })?;
+                let (dev, winrt) = create_device()?;
+                device = dev;
+                d3d_device = Some(winrt);
+                size = capture_item.Size()?;
+                size.Width = size.Width.max(2) & !1;
+                size.Height = size.Height.max(2) & !1;
+                width = size.Width as u32;
+                height = size.Height as u32;
+                item = Some(capture_item);
+            }
+        }
+    } else {
+        let capture_item = resolve_target_item(target).map_err(|s| {
+            windows::core::Error::new(windows::core::HRESULT(0x80004005u32 as i32), s)
+        })?;
+        let (dev, winrt) = create_device()?;
+        device = dev;
+        d3d_device = Some(winrt);
+        // NV12/H.264 exigen dimensiones PARES. La ventana de un juego puede tener tamaño
+        // impar (a diferencia de un monitor), lo que daba MF_E_INVALIDMEDIATYPE. Se redondea
+        // a par hacia abajo y el frame pool se crea a ese tamaño (recorta ≤1px, imperceptible).
+        size = capture_item.Size()?;
+        size.Width = size.Width.max(2) & !1;
+        size.Height = size.Height.max(2) & !1;
+        width = size.Width as u32;
+        height = size.Height as u32;
+        item = Some(capture_item);
+    }
+
+    log::info!(
+        "captura: backend={} preferencia={capture_method} objetivo={target} {width}x{height} borde_wgc={}",
+        match backend { Backend::Wgc => "WGC", Backend::Dxgi => "DXGI" },
+        if borderless { "ocultable" } else { "no ocultable" }
+    );
+
     let adapter_luid = adapter_luid_for_device(&device)?;
-    // NV12/H.264 exigen dimensiones PARES. La ventana de un juego puede tener tamaño
-    // impar (a diferencia de un monitor), lo que daba MF_E_INVALIDMEDIATYPE. Se redondea
-    // a par hacia abajo y el frame pool se crea a ese tamaño (recorta ≤1px, imperceptible).
-    let mut size = item.Size()?;
-    size.Width = size.Width.max(2) & !1;
-    size.Height = size.Height.max(2) & !1;
-    let width = size.Width as u32;
-    let height = size.Height as u32;
     // Captura a nativo (width/height); el conversor escala al objetivo (out_*), que es
     // la resolución codificada y guardada. El bitrate se calcula sobre la salida.
     let (out_w, out_h) = output_dims(width, height, resolution);
@@ -1475,19 +1901,6 @@ fn build_pipeline_core(
         tx,
     });
 
-    let frame_pool = Direct3D11CaptureFramePool::CreateFreeThreaded(
-        &d3d_device,
-        DirectXPixelFormat::B8G8R8A8UIntNormalized,
-        2,
-        size,
-    )?;
-    // Windows 11 solo permite quitar el borde amarillo de WGC si antes se pidió el acceso
-    // "sin borde"; sin esa petición, SetIsBorderRequired(false) falla.
-    request_borderless_access();
-    let session = frame_pool.CreateCaptureSession(&item)?;
-    disable_capture_border(&session);
-    set_capture_rate(&session, fps);
-
     // Límite de FPS: descartar frames antes de la copia GPU y del canal para no
     // codificar de más (clave para los perfiles ligeros tipo 480p/20 FPS).
     let interval = fps_interval(fps);
@@ -1497,73 +1910,87 @@ fn build_pipeline_core(
     // bombeo sale para que el hilo reconstruya el pipeline al nuevo tamaño. Un monitor no
     // cambia de tamaño, así que esto solo afecta a la captura por ventana.
     let size_changed = Arc::new(AtomicBool::new(false));
+    let device_lost = Arc::new(AtomicBool::new(false));
     let selector = Arc::new(SlotSelector::new());
     let stats = stats.clone();
-    let feed_h = feed.clone();
-    let size_changed_h = size_changed.clone();
-    let blt_err_logged = AtomicBool::new(false);
-    let handler = TypedEventHandler::<Direct3D11CaptureFramePool, IInspectable>::new(
-        move |pool, _| {
-            ensure_handler_priority();
-            if let Some(pool) = pool.as_ref() {
-                if let Ok(frame) = pool.TryGetNextFrame() {
-                    if let Ok(s) = frame.ContentSize() {
-                        stats.width.store(s.Width.max(0) as u32, Ordering::Relaxed);
-                        stats.height.store(s.Height.max(0) as u32, Ordering::Relaxed);
-                        if detect_resize {
-                            let cw = (s.Width.max(0) as u32) & !1;
-                            let ch = (s.Height.max(0) as u32) & !1;
-                            if cw >= 2 && ch >= 2 && size_changed_enough(width, height, cw, ch) {
-                                size_changed_h.store(true, Ordering::Relaxed);
-                                let _ = frame.Close();
-                                return Ok(());
+    let blt_err_logged = Arc::new(AtomicBool::new(false));
+
+    let capture = if backend == Backend::Dxgi {
+        let output = dxgi_output.ok_or_else(null_out)?;
+        CaptureSession::Dxgi(start_dxgi_capture(
+            device.clone(),
+            output,
+            feed.clone(),
+            stats.clone(),
+            selector,
+            interval,
+            fps,
+            width,
+            height,
+            detect_resize,
+            size_changed.clone(),
+            device_lost.clone(),
+            blt_err_logged,
+            dxgi_hwnd,
+            dxgi_monitor,
+        )?)
+    } else {
+        let d3d_device = d3d_device.ok_or_else(null_out)?;
+        let item = item.ok_or_else(null_out)?;
+        let frame_pool = Direct3D11CaptureFramePool::CreateFreeThreaded(
+            &d3d_device,
+            DirectXPixelFormat::B8G8R8A8UIntNormalized,
+            2,
+            size,
+        )?;
+        // Windows 11 solo permite quitar el borde amarillo de WGC si antes se pidió el acceso
+        // "sin borde"; sin esa petición, SetIsBorderRequired(false) falla.
+        request_borderless_access();
+        let session = frame_pool.CreateCaptureSession(&item)?;
+        disable_capture_border(&session);
+        set_capture_rate(&session, fps);
+
+        let feed_h = feed.clone();
+        let size_changed_h = size_changed.clone();
+        let handler = TypedEventHandler::<Direct3D11CaptureFramePool, IInspectable>::new(
+            move |pool, _| {
+                ensure_handler_priority();
+                if let Some(pool) = pool.as_ref() {
+                    if let Ok(frame) = pool.TryGetNextFrame() {
+                        if let Ok(s) = frame.ContentSize() {
+                            stats.width.store(s.Width.max(0) as u32, Ordering::Relaxed);
+                            stats.height.store(s.Height.max(0) as u32, Ordering::Relaxed);
+                            if detect_resize {
+                                let cw = (s.Width.max(0) as u32) & !1;
+                                let ch = (s.Height.max(0) as u32) & !1;
+                                if cw >= 2 && ch >= 2 && size_changed_enough(width, height, cw, ch) {
+                                    size_changed_h.store(true, Ordering::Relaxed);
+                                    let _ = frame.Close();
+                                    return Ok(());
+                                }
                             }
                         }
-                    }
-                    let t = frame.SystemRelativeTime().map(|x| x.Duration).unwrap_or(0);
-                    if selector.keep(t, interval) {
+                        let t = frame.SystemRelativeTime().map(|x| x.Duration).unwrap_or(0);
                         if let Ok(surface) = frame.Surface() {
                             if let Ok(access) = surface.cast::<IDirect3DDxgiInterfaceAccess>() {
                                 if let Ok(tex) =
                                     unsafe { access.GetInterface::<ID3D11Texture2D>() }
                                 {
-                                    let counter =
-                                        feed_h.next.fetch_add(1, Ordering::Relaxed) as u64;
-                                    let idx = counter as usize % feed_h.ring.len();
-                                    let dst = feed_h.ring[idx].clone();
-                                    let written = match &feed_h.direct {
-                                        Some(d) => match d.blt(&tex, &dst) {
-                                            Ok(()) => true,
-                                            Err(e) => {
-                                                if !blt_err_logged.swap(true, Ordering::Relaxed) {
-                                                    log::warn!("captura: fallo del procesador de vídeo: {e:?}");
-                                                }
-                                                false
-                                            }
-                                        },
-                                        None => {
-                                            unsafe { feed_h.ctx.CopyResource(&dst, &tex) };
-                                            true
-                                        }
-                                    };
-                                    if written {
-                                        // Publica el contador DESPUÉS de escribir: el worker
-                                        // que vea este seq sabe que el contenido ya está.
-                                        feed_h.seq[idx].store(counter, Ordering::Release);
-                                        let _ = feed_h.tx.send((SendTex(dst), t, counter));
-                                    }
+                                    ingest_captured_texture(
+                                        &feed_h, &tex, t, &selector, interval, &stats, &blt_err_logged,
+                                    );
                                 }
                             }
                         }
-                        stats.frames.fetch_add(1, Ordering::Relaxed);
+                        let _ = frame.Close();
                     }
-                    let _ = frame.Close();
                 }
-            }
-            Ok(())
-        },
-    );
-    let token = frame_pool.FrameArrived(&handler)?;
+                Ok(())
+            },
+        );
+        let token = frame_pool.FrameArrived(&handler)?;
+        CaptureSession::Wgc { frame_pool, session, token }
+    };
 
     // El encoder ya inició streaming al construirse: así Auto puede recuperarse
     // también si falla BEGIN_STREAMING/START_OF_STREAM. Aquí arranca el conversor.
@@ -1606,7 +2033,7 @@ fn build_pipeline_core(
         }
     }
 
-    session.StartCapture()?;
+    capture.start()?;
 
     let pipe = ReplayPipeline {
         _device: device,
@@ -1622,9 +2049,7 @@ fn build_pipeline_core(
         converter_provides,
         sw,
         input_buffers,
-        frame_pool,
-        session,
-        token,
+        capture,
         rx,
         feed,
         video_base: video_base.clone(),
@@ -1632,7 +2057,7 @@ fn build_pipeline_core(
         card,
         game_hwnd,
         size_changed,
-        device_lost: Arc::new(AtomicBool::new(false)),
+        device_lost,
         retarget: Arc::new(AtomicBool::new(false)),
     };
     Ok(PipelineCore { pipe, out_w, out_h, bitrate, video_base })
@@ -1644,20 +2069,21 @@ fn build_pipeline_core(
 fn build_replay(
     buffer: &Arc<Mutex<ReplayBuffer>>,
     stats: &Arc<Stats>,
-    item: GraphicsCaptureItem,
+    target: &str,
     fps: u32,
     factor: f64,
     resolution: u32,
     mic: bool,
     mic_device: String,
     encoder_pref: &str,
+    capture_method: &str,
     window_mode: bool,
     card_text: &str,
 ) -> Result<ReplayPipeline> {
     let layout = plan_audio(mic, &mic_device);
 
     let core = build_pipeline_core(
-        stats, item, fps, factor, resolution, encoder_pref, window_mode,
+        stats, target, fps, factor, resolution, encoder_pref, capture_method, window_mode,
         Some(card_text), true,
     )?;
     let PipelineCore { mut pipe, out_w, out_h, bitrate, video_base } = core;
@@ -1693,7 +2119,7 @@ fn build_replay(
 #[allow(clippy::too_many_arguments)]
 fn build_manual(
     stats: &Arc<Stats>,
-    item: GraphicsCaptureItem,
+    target: &str,
     out_dir: &str,
     fps: u32,
     factor: f64,
@@ -1701,11 +2127,12 @@ fn build_manual(
     mic: bool,
     mic_device: String,
     encoder_pref: &str,
+    capture_method: &str,
 ) -> Result<(ReplayPipeline, Arc<LiveMux>, Arc<dyn VideoPacketSink>)> {
     let layout = plan_audio(mic, &mic_device);
 
     let core = build_pipeline_core(
-        stats, item, fps, factor, resolution, encoder_pref, false, None, false,
+        stats, target, fps, factor, resolution, encoder_pref, capture_method, false, None, false,
     )?;
     let PipelineCore { mut pipe, out_w, out_h, video_base, .. } = core;
     log::info!(
@@ -2823,7 +3250,7 @@ fn extract_param_sets(data: &[u8]) -> Vec<u8> {
 }
 
 
-fn create_bgra_textures(
+pub(super) fn create_bgra_textures(
     device: &ID3D11Device,
     width: u32,
     height: u32,
@@ -3808,7 +4235,7 @@ mod tests {
         let before = process_vram();
         start_replay(
             monitor.id, dir.to_string_lossy().into_owned(), 10, 60, "high".into(), resolution,
-            false, String::new(), "Auto".into(), Box::new(|| {}), String::new(),
+            false, String::new(), "Auto".into(), "wgc".into(), Box::new(|| {}), String::new(),
         )
         .unwrap();
         std::thread::sleep(Duration::from_secs(4));
@@ -3841,5 +4268,54 @@ mod tests {
             assert!(hi - lo > 64, "fotograma plano: Y entre {lo} y {hi}");
             assert!(vram_direct < vram_mft);
         }
+    }
+
+    #[test]
+    #[ignore]
+    fn real_dxgi_duplicates_one_monitor_frame() {
+        unsafe {
+            let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+        }
+        let monitor = list_monitors().into_iter().find(|m| m.primary).expect("sin monitor");
+        let target = prepare_dxgi(&monitor.id).expect("DXGI no abrió el monitor");
+        let mut dup = dxgi::Duplicator::open(&target.device, target.output).expect("DuplicateOutput");
+        let mut got = None;
+        for _ in 0..30 {
+            match dup.acquire(100) {
+                Ok(Some(frame)) => {
+                    got = Some((frame.width, frame.height));
+                    dup.release();
+                    break;
+                }
+                Ok(None) => {}
+                Err(e) => panic!("AcquireNextFrame: {e:?}"),
+            }
+        }
+        eprintln!("DXGI frame {:?}", got);
+        assert!(got.is_some(), "DXGI no entregó ningún fotograma");
+    }
+
+    // Misma tubería con Desktop Duplication sobre el monitor principal.
+    // cargo test --lib real_dxgi -- --ignored --nocapture
+    #[test]
+    #[ignore]
+    fn real_dxgi_monitor_replay_records_frames() {
+        let monitor = list_monitors().into_iter().find(|m| m.primary).expect("sin monitor");
+        let dir = std::env::temp_dir().join(format!("flashback_dxgi_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        start_replay(
+            monitor.id, dir.to_string_lossy().into_owned(), 10, 60, "high".into(), 720,
+            false, String::new(), "Auto".into(), "dxgi".into(), Box::new(|| {}), String::new(),
+        )
+        .unwrap();
+        std::thread::sleep(Duration::from_secs(4));
+        let path = save_replay("dxgi").expect("no se guardó el replay DXGI");
+        stop_replay();
+        let got = decode(&path);
+        let _ = std::fs::remove_file(&path);
+        eprintln!("DXGI {}x{} {} fotogramas", got.0, got.1, got.2);
+        assert!(got.2 > 60, "pocos fotogramas: {}", got.2);
+        let (lo, hi) = got.3.iter().fold((255u8, 0u8), |(lo, hi), &y| (lo.min(y), hi.max(y)));
+        assert!(hi - lo > 32, "fotograma plano: Y entre {lo} y {hi}");
     }
 }
