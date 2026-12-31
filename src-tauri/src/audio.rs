@@ -13,10 +13,10 @@ use std::thread::JoinHandle;
 use windows::core::{Result, GUID, HSTRING, PCWSTR};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Media::Audio::{
-    eConsole, eRender, IAudioCaptureClient, IAudioClient, IMMDevice, IMMDeviceEnumerator,
-    AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
-    AUDCLNT_STREAMFLAGS_EVENTCALLBACK, AUDCLNT_STREAMFLAGS_LOOPBACK,
-    AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, MMDeviceEnumerator, WAVEFORMATEX,
+    eCapture, eConsole, eRender, IAudioCaptureClient, IAudioClient, IMMDevice, IMMDeviceEnumerator,
+    AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR, AUDCLNT_SHAREMODE_SHARED,
+    AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM, AUDCLNT_STREAMFLAGS_EVENTCALLBACK, AUDCLNT_STREAMFLAGS_LOOPBACK,
+    AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY, DEVICE_STATE_ACTIVE, MMDeviceEnumerator, WAVEFORMATEX,
     WAVEFORMATEXTENSIBLE, WAVE_FORMAT_PCM,
 };
 use windows::Win32::Media::MediaFoundation::*;
@@ -249,6 +249,7 @@ fn spawn_apps(
     })
 }
 
+#[derive(Clone, Copy)]
 pub enum Encoding {
     Aac(u32),
     Pcm,
@@ -292,15 +293,47 @@ impl Drop for TrackHandle {
     }
 }
 
+fn enumerator() -> Result<IMMDeviceEnumerator> {
+    unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) }
+}
+
+fn device_active(device: &IMMDevice) -> bool {
+    unsafe { device.GetState() }.map(|s| s == DEVICE_STATE_ACTIVE).unwrap_or(false)
+}
+
+fn selected_mic(enumerator: &IMMDeviceEnumerator, id: &str) -> Option<IMMDevice> {
+    let endpoint = mmdevice_id_from_winrt(id);
+    let id = HSTRING::from(endpoint.as_str());
+    let device = unsafe { enumerator.GetDevice(&id) }.ok()?;
+    device_active(&device).then_some(device)
+}
+
+fn default_endpoint(enumerator: &IMMDeviceEnumerator, capture: bool) -> Result<IMMDevice> {
+    if capture {
+        unsafe { enumerator.GetDefaultAudioEndpoint(eCapture, eConsole) }
+    } else {
+        unsafe { enumerator.GetDefaultAudioEndpoint(eRender, eConsole) }
+    }
+}
+
 fn resolve_device(kind: &TrackKind) -> Result<IMMDevice> {
-    let enumerator: IMMDeviceEnumerator =
-        unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL)? };
+    let enumerator = enumerator()?;
     let device = match kind {
-        TrackKind::SystemLoopback => unsafe { enumerator.GetDefaultAudioEndpoint(eRender, eConsole) },
+        TrackKind::SystemLoopback => default_endpoint(&enumerator, false),
         TrackKind::Microphone(id) => {
-            let endpoint = mmdevice_id_from_winrt(id);
-            let id = HSTRING::from(endpoint.as_str());
-            unsafe { enumerator.GetDevice(&id) }
+            static FALLBACK_LOGGED: AtomicBool = AtomicBool::new(false);
+            if let Some(device) = selected_mic(&enumerator, id) {
+                FALLBACK_LOGGED.store(false, Ordering::SeqCst);
+                Ok(device)
+            } else {
+                // El ID guardado puede quedar inválido tras un reinicio del mezclador virtual,
+                // un USB que reenumera o un endpoint deshabilitado. El micro por defecto deja
+                // la pista viva; si el elegido vuelve, pump_stream lo retoma.
+                if !FALLBACK_LOGGED.swap(true, Ordering::SeqCst) {
+                    log::warn!("micrófono: '{id}' no está activo; se usa la entrada por defecto");
+                }
+                default_endpoint(&enumerator, true)
+            }
         }
     }?;
     if let Ok(did) = unsafe { device.GetId() } {
@@ -395,13 +428,22 @@ pub fn spawn_track(
             // bloquea esperando ese lock (inversión de prioridad). Registrarlo en "Pro Audio" le
             // garantiza scheduling y evita arrastrar al pump. Best-effort (ver capture.rs).
             let _mmcss = mmcss_register("Pro Audio");
-            // Si el dispositivo no abre (sin micrófono, endpoint desconectado, etc.) el
-            // hilo termina sin más: el sink no recibe nada, pero no compromete el resto
-            // de la captura (CLAUDE.md §4.4).
-            if let Err(e) =
-                run_track(&kind, encoding, channels, &sink, pcm_tap.as_ref(), denoise, &stop_t)
-            {
-                log::warn!("la pista de captura terminó con error: {e:?}");
+            // run_track reabre el dispositivo si se pierde; solo vuelve cuando se pide parar
+            // o si el encoder AAC no se puede crear. Un panic o ese fallo no deben dejar el
+            // micro mudo el resto de la sesión: se reintenta mientras la captura siga viva.
+            while !stop_t.load(Ordering::SeqCst) {
+                let run = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+                    run_track(&kind, encoding, channels, &sink, pcm_tap.as_ref(), denoise, &stop_t)
+                }));
+                match run {
+                    Ok(Ok(())) => break,
+                    Ok(Err(e)) => log::warn!("la pista de captura terminó con error: {e:?}"),
+                    Err(_) => log::error!("la pista de captura terminó por panic; se reintenta"),
+                }
+                if stop_t.load(Ordering::SeqCst) {
+                    break;
+                }
+                std::thread::sleep(std::time::Duration::from_millis(500));
             }
             unsafe { CoUninitialize() };
         })
@@ -444,6 +486,9 @@ fn device_id(device: &IMMDevice) -> String {
 fn open_stream(kind: &TrackKind, rate: u32, channels: u16) -> Result<Stream> {
     let device = resolve_device(kind)?;
     let id = device_id(&device);
+    if !device_active(&device) {
+        return Err(windows::core::Error::from_hresult(windows::Win32::Foundation::E_FAIL));
+    }
     let client: IAudioClient = unsafe { device.Activate(CLSCTX_ALL, None)? };
     let pwfx = unsafe { client.GetMixFormat()? };
     let (mix_rate, mix_ch, mix_align, mix_bits, mix_float) = unsafe {
@@ -502,8 +547,74 @@ fn open_stream(kind: &TrackKind, rate: u32, channels: u16) -> Result<Stream> {
 
 enum StreamEnd {
     Stopped,
-    // El dispositivo desapareció o dejó de ser el de salida por defecto: hay que reabrir.
-    Lost,
+    // El dispositivo desapareció, se invalidó, se quedó mudo o dejó de ser el que toca: hay que reabrir.
+    Lost(&'static str),
+}
+
+fn track_label(kind: &TrackKind) -> &'static str {
+    match kind {
+        TrackKind::SystemLoopback => "sistema",
+        TrackKind::Microphone(_) => "micrófono",
+    }
+}
+
+fn wasapi_err(op: &str, err: &windows::core::Error) {
+    log::warn!("audio: {op} falló: {err:?} (0x{:08X})", err.code().0 as u32);
+}
+
+// El micro en captura compartida entrega paquetes cada ~10 ms. Si deja de hacerlo sin error
+// WASAPI, el cliente suele haber quedado inválido tras suspensión, reenumeración USB o un
+// mezclador virtual, y el bucle seguiría rellenando silencio. El loopback sí puede callar
+// cuando no suena nada, así que el vigilante es solo del micrófono.
+const MIC_STALL: std::time::Duration = std::time::Duration::from_secs(2);
+const HEALTH_EVERY: std::time::Duration = std::time::Duration::from_secs(1);
+const HEARTBEAT_EVERY: std::time::Duration = std::time::Duration::from_secs(600);
+// Holgura frente al QPC: un paquete más viejo o más nuevo que esto no es deriva normal.
+const TIMESTAMP_SLACK_HNS: i64 = 20_000_000;
+
+fn mic_stalled(kind: &TrackKind, idle: std::time::Duration) -> bool {
+    matches!(kind, TrackKind::Microphone(_)) && idle >= MIC_STALL
+}
+
+fn packet_timestamp(qpc: u64, flags: u32, now: i64) -> (i64, bool) {
+    let t = qpc as i64;
+    let bad = flags & (AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR.0 as u32) != 0
+        || qpc == 0
+        || (now - t).abs() > TIMESTAMP_SLACK_HNS;
+    if bad {
+        (now, true)
+    } else {
+        (t, false)
+    }
+}
+
+fn mic_health(
+    enumerator: &IMMDeviceEnumerator,
+    selected: &str,
+    opened_id: &str,
+) -> Option<&'static str> {
+    if let Some(device) = selected_mic(enumerator, selected) {
+        let id = device_id(&device);
+        if !id.is_empty() && id != opened_id {
+            return Some("el micrófono elegido volvió o cambió de endpoint");
+        }
+        return None;
+    }
+    match default_endpoint(enumerator, true) {
+        Ok(device) => {
+            let id = device_id(&device);
+            if id.is_empty() {
+                Some("sin entrada de captura")
+            } else if id != opened_id {
+                Some("entrada por defecto distinta")
+            } else if !device_active(&device) {
+                Some("entrada por defecto inactiva")
+            } else {
+                None
+            }
+        }
+        Err(_) => Some("sin entrada de captura"),
+    }
 }
 
 // La pista vive lo que dure la captura aunque el dispositivo cambie por debajo: al conectar unos
@@ -552,9 +663,18 @@ fn run_track(
                 if let Some(c) = clock.as_mut() {
                     c.cursor = crate::audiomix::Cursor::default();
                 }
+                log::info!(
+                    "audio: stream abierto ({}, device={}, {} Hz, {} ch)",
+                    track_label(kind),
+                    stream.device_id,
+                    rate,
+                    dst_ch
+                );
                 match pump_stream(&stream, kind, rate, dst_ch, &mut aac, &mut clock, &mut denoiser, sink, pcm_tap, stop) {
                     StreamEnd::Stopped => break,
-                    StreamEnd::Lost => log::info!("el dispositivo cambió o se perdió; reabriendo la pista"),
+                    StreamEnd::Lost(why) => {
+                        log::warn!("audio: {} perdido ({why}); reabriendo la pista", track_label(kind))
+                    }
                 }
             }
             Err(e) => {
@@ -587,12 +707,13 @@ fn pump_stream(
     pcm_tap: Option<&Arc<dyn PcmTap>>,
     stop: &Arc<AtomicBool>,
 ) -> StreamEnd {
-    // Solo el loopback sigue a la salida por defecto; un micro es un dispositivo concreto y su
-    // desaparición llega como error de lectura.
-    let enumerator: Option<IMMDeviceEnumerator> = matches!(kind, TrackKind::SystemLoopback)
-        .then(|| unsafe { CoCreateInstance(&MMDeviceEnumerator, None, CLSCTX_ALL) }.ok())
-        .flatten();
+    let enumerator = enumerator().ok();
     let mut last_check = std::time::Instant::now();
+    let mut last_packet = std::time::Instant::now();
+    let mut last_heartbeat = std::time::Instant::now();
+    let mut packets = 0u64;
+    let mut repaired_stamps = 0u64;
+    let mut stamp_repair_logged = false;
 
     while !stop.load(Ordering::SeqCst) {
         // El evento despierta de inmediato en captura normal (micrófono). En el loopback de
@@ -601,22 +722,54 @@ fn pump_stream(
         // paquetes disponibles.
         unsafe { WaitForSingleObject(stream.event, 100); }
 
-        if let Some(en) = &enumerator {
-            if last_check.elapsed() >= std::time::Duration::from_secs(1) {
-                last_check = std::time::Instant::now();
-                let current = unsafe { en.GetDefaultAudioEndpoint(eRender, eConsole) }
-                    .map(|d| device_id(&d))
-                    .unwrap_or_default();
-                if !current.is_empty() && current != stream.device_id {
-                    return StreamEnd::Lost;
+        if last_check.elapsed() >= HEALTH_EVERY {
+            last_check = std::time::Instant::now();
+            if let Err(e) = unsafe { stream.client.GetCurrentPadding() } {
+                wasapi_err("GetCurrentPadding", &e);
+                return StreamEnd::Lost("cliente invalidado");
+            }
+            if let Some(en) = &enumerator {
+                match kind {
+                    TrackKind::SystemLoopback => {
+                        let current = default_endpoint(en, false).map(|d| device_id(&d)).unwrap_or_default();
+                        if !current.is_empty() && current != stream.device_id {
+                            return StreamEnd::Lost("cambió la salida por defecto");
+                        }
+                    }
+                    TrackKind::Microphone(id) => {
+                        if let Some(why) = mic_health(en, id, &stream.device_id) {
+                            return StreamEnd::Lost(why);
+                        }
+                    }
                 }
             }
+        }
+
+        if mic_stalled(kind, last_packet.elapsed()) {
+            log::warn!(
+                "audio: micrófono sin paquetes durante {} ms (device={}); se reabre",
+                last_packet.elapsed().as_millis(),
+                stream.device_id
+            );
+            return StreamEnd::Lost("captura detenida");
+        }
+
+        if matches!(kind, TrackKind::Microphone(_)) && last_heartbeat.elapsed() >= HEARTBEAT_EVERY {
+            last_heartbeat = std::time::Instant::now();
+            log::info!(
+                "audio: micrófono vivo, {packets} paquetes, último hace {} ms, device={}",
+                last_packet.elapsed().as_millis(),
+                stream.device_id
+            );
         }
 
         loop {
             let packet = match unsafe { stream.capture.GetNextPacketSize() } {
                 Ok(n) => n,
-                Err(_) => return StreamEnd::Lost,
+                Err(e) => {
+                    wasapi_err("GetNextPacketSize", &e);
+                    return StreamEnd::Lost("error de lectura");
+                }
             };
             if packet == 0 {
                 break;
@@ -625,13 +778,16 @@ fn pump_stream(
             let mut frames = 0u32;
             let mut buf_flags = 0u32;
             let mut qpc = 0u64;
-            if unsafe { stream.capture.GetBuffer(&mut data_ptr, &mut frames, &mut buf_flags, None, Some(&mut qpc)) }.is_err() {
-                return StreamEnd::Lost;
+            if let Err(e) = unsafe { stream.capture.GetBuffer(&mut data_ptr, &mut frames, &mut buf_flags, None, Some(&mut qpc)) } {
+                wasapi_err("GetBuffer", &e);
+                return StreamEnd::Lost("error de lectura");
             }
             let silent = buf_flags & (AUDCLNT_BUFFERFLAGS_SILENT.0 as u32) != 0;
             let byte_len = frames as usize * stream.block_align as usize;
             let pcm16 = if silent {
                 vec![0u8; frames as usize * stream.channels as usize * 2]
+            } else if data_ptr.is_null() {
+                Vec::new()
             } else {
                 let raw = unsafe { std::slice::from_raw_parts(data_ptr, byte_len) };
                 if stream.is_float {
@@ -642,14 +798,30 @@ fn pump_stream(
                     Vec::new()
                 }
             };
-            if unsafe { stream.capture.ReleaseBuffer(frames) }.is_err() {
-                return StreamEnd::Lost;
+            if let Err(e) = unsafe { stream.capture.ReleaseBuffer(frames) } {
+                wasapi_err("ReleaseBuffer", &e);
+                return StreamEnd::Lost("error de lectura");
+            }
+
+            if frames > 0 {
+                last_packet = std::time::Instant::now();
+                packets += 1;
             }
 
             if !pcm16.is_empty() && frames > 0 {
                 let mut out = downmix(pcm16, stream.channels as usize, dst_ch as usize);
                 let dur = (frames as i64 * 10_000_000) / sample_rate.max(1) as i64;
-                let mut time = qpc as i64;
+                let now = crate::audiomix::now_hns();
+                let (mut time, repaired) = packet_timestamp(qpc, buf_flags, now);
+                if repaired {
+                    repaired_stamps += 1;
+                    if !stamp_repair_logged {
+                        stamp_repair_logged = true;
+                        log::warn!(
+                            "audio: timestamp WASAPI inválido (qpc={qpc}, flags=0x{buf_flags:X}); se usa el reloj QPC"
+                        );
+                    }
+                }
                 if let Some(d) = denoiser {
                     d.process_live(&mut out);
                     time -= crate::denoise::DELAY_100NS;
@@ -671,6 +843,9 @@ fn pump_stream(
             let upto = c.mix.frame_at(crate::audiomix::now_hns() - CLOCK_LATENCY_HNS);
             c.mix.drain(upto, &mut |pcm, time, dur| emit_encoded(aac, pcm, time, dur, sink));
         }
+    }
+    if repaired_stamps > 0 {
+        log::info!("audio: {} timestamps WASAPI corregidos en este stream", repaired_stamps);
     }
     StreamEnd::Stopped
 }
@@ -1039,5 +1214,37 @@ mod tests {
         assert!(ud.len() > 12, "user data de {} bytes", ud.len());
         assert_eq!(*headers.payload_type.lock().unwrap(), Some(0));
         assert!(enc.user_data_sent);
+    }
+
+    #[test]
+    fn winrt_microphone_ids_resolve_to_mmdevice_endpoints() {
+        assert_eq!(
+            mmdevice_id_from_winrt(r"\\?\SWD#MMDEVAPI#{0.0.1.00000000}.{aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}#{guid}"),
+            "{0.0.1.00000000}.{aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee}"
+        );
+        assert_eq!(mmdevice_id_from_winrt("{0.0.1.00000000}.{abc}"), "{0.0.1.00000000}.{abc}");
+    }
+
+    #[test]
+    fn a_microphone_stall_is_silence_without_packets_not_a_quiet_loopback() {
+        let mic = TrackKind::Microphone("mic".into());
+        assert!(!mic_stalled(&mic, std::time::Duration::from_millis(500)));
+        assert!(mic_stalled(&mic, MIC_STALL));
+        assert!(!mic_stalled(&TrackKind::SystemLoopback, std::time::Duration::from_secs(30)));
+    }
+
+    #[test]
+    fn broken_wasapi_timestamps_are_replaced_with_qpc_now() {
+        let now = 50_000_000i64;
+        assert_eq!(packet_timestamp(now as u64, 0, now), (now, false));
+        assert_eq!(packet_timestamp(0, 0, now), (now, true));
+        assert_eq!(
+            packet_timestamp((now - TIMESTAMP_SLACK_HNS - 1) as u64, 0, now),
+            (now, true)
+        );
+        let flag = AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR.0 as u32;
+        assert_eq!(packet_timestamp(now as u64, flag, now), (now, true));
+        // Deriva pequeña: se conserva el timestamp del paquete.
+        assert_eq!(packet_timestamp((now - 50_000) as u64, 0, now), (now - 50_000, false));
     }
 }
