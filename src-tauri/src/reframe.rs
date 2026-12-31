@@ -11,17 +11,68 @@ pub enum Fill {
     Custom,
 }
 
-#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Default)]
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum OutputFormat {
-    #[default]
-    Horizontal,
+    Horizontal {
+        // Resolución de salida. Sin ella se conserva el tamaño grabado.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        width: Option<u32>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        height: Option<u32>,
+    },
     Vertical {
         fill: Fill,
         // Solo cuenta con `Custom`: los otros dos rellenos son sus extremos.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         zoom: Option<f32>,
     },
+}
+
+impl Default for OutputFormat {
+    fn default() -> Self {
+        Self::Horizontal { width: None, height: None }
+    }
+}
+
+impl OutputFormat {
+    pub fn is_original(self) -> bool {
+        matches!(self, Self::Horizontal { width: None, height: None })
+    }
+
+    // Tamaño al que se estira el fotograma. Hace falta que vengan los dos lados y que quepan en
+    // un H.264 par; si no, se trata como Original.
+    pub fn stretch(self) -> Option<(u32, u32)> {
+        match self {
+            Self::Horizontal { width: Some(w), height: Some(h) } => even_output(w, h),
+            _ => None,
+        }
+    }
+}
+
+pub const MAX_OUT_W: u32 = 7680;
+pub const MAX_OUT_H: u32 = 4320;
+
+pub fn even_output(w: u32, h: u32) -> Option<(u32, u32)> {
+    let w = w & !1;
+    let h = h & !1;
+    if (2..=MAX_OUT_W).contains(&w) && (2..=MAX_OUT_H).contains(&h) {
+        Some((w, h))
+    } else {
+        None
+    }
+}
+
+// Un preset de compartir que baja el alto escala el tamaño ya estirado y conserva su proporción.
+pub fn fit_max_height(w: u32, h: u32, max_height: Option<u32>) -> (u32, u32) {
+    match max_height {
+        Some(mh) if mh > 0 && mh < h => {
+            let nw = ((w as u64 * mh as u64 / h.max(1) as u64) as u32 + 1) & !1;
+            let nh = (mh + 1) & !1;
+            (nw.max(2), nh.max(2))
+        }
+        _ => (w, h),
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -172,11 +223,42 @@ mod tests {
             serde_json::from_str(r#"{"kind":"vertical","fill":"custom","zoom":0.4}"#).unwrap();
         assert_eq!(c, OutputFormat::Vertical { fill: Fill::Custom, zoom: Some(0.4) });
         let h: OutputFormat = serde_json::from_str(r#"{"kind":"horizontal"}"#).unwrap();
-        assert_eq!(h, OutputFormat::Horizontal);
+        assert_eq!(h, OutputFormat::Horizontal { width: None, height: None });
+        assert!(h.is_original());
+        let s: OutputFormat =
+            serde_json::from_str(r#"{"kind":"horizontal","width":1920,"height":1080}"#).unwrap();
+        assert_eq!(s.stretch(), Some((1920, 1080)));
+        assert_eq!(
+            serde_json::to_string(&OutputFormat::Horizontal { width: Some(1920), height: Some(1080) }).unwrap(),
+            r#"{"kind":"horizontal","width":1920,"height":1080}"#
+        );
         assert_eq!(
             serde_json::to_string(&OutputFormat::Vertical { fill: Fill::Crop, zoom: None }).unwrap(),
             r#"{"kind":"vertical","fill":"crop"}"#
         );
+        assert_eq!(
+            serde_json::to_string(&OutputFormat::Horizontal { width: None, height: None }).unwrap(),
+            r#"{"kind":"horizontal"}"#
+        );
+    }
+
+    #[test]
+    fn stretch_keeps_even_sizes_inside_the_h264_limit() {
+        assert_eq!(even_output(1920, 1080), Some((1920, 1080)));
+        assert_eq!(even_output(1921, 1081), Some((1920, 1080)));
+        assert_eq!(even_output(1, 1080), None);
+        assert_eq!(even_output(8000, 1080), None);
+        assert_eq!(
+            OutputFormat::Horizontal { width: Some(1920), height: None }.stretch(),
+            None
+        );
+    }
+
+    #[test]
+    fn a_share_preset_scales_the_stretched_size() {
+        assert_eq!(fit_max_height(1920, 1080, None), (1920, 1080));
+        assert_eq!(fit_max_height(1920, 1080, Some(720)), (1280, 720));
+        assert_eq!(fit_max_height(1920, 1080, Some(1080)), (1920, 1080));
     }
 
     #[test]
@@ -185,7 +267,7 @@ mod tests {
             r#"{"segments":[{"start_ms":0,"end_ms":1000}],"mixer":{"sys_vol":1,"sys_muted":false,"mic_vol":1,"mic_muted":false}}"#,
         )
         .unwrap();
-        assert_eq!(e.format, OutputFormat::Horizontal);
+        assert_eq!(e.format, OutputFormat::Horizontal { width: None, height: None });
         assert_eq!(e.segments[0].crop_x, None);
     }
 }

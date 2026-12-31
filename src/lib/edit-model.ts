@@ -67,10 +67,21 @@ function readMixer(saved: SavedMixer | null | undefined): MixerState {
 
 // Encajado y recorte son los extremos del zoom (0 y 1); personalizado usa `zoom` entre medias.
 export type OutputFormat =
-  | { kind: 'horizontal' }
+  | { kind: 'horizontal'; width?: number; height?: number }
   | { kind: 'vertical'; fill: 'crop' | 'fit' | 'custom'; zoom?: number };
 
 export const DEFAULT_FORMAT: OutputFormat = { kind: 'horizontal' };
+
+const MAX_OUT_W = 7680;
+const MAX_OUT_H = 4320;
+
+// H.264 pide lados pares. Fuera de rango el tamaño se descarta y se queda Original.
+export function evenSize(w: number, h: number): { width: number; height: number } | null {
+  const width = Math.floor(w) & ~1;
+  const height = Math.floor(h) & ~1;
+  if (width < 2 || height < 2 || width > MAX_OUT_W || height > MAX_OUT_H) return null;
+  return { width, height };
+}
 
 export type EditState = { segments: Segment[]; mixer: MixerState; format: OutputFormat; look: Look };
 
@@ -109,9 +120,15 @@ export function initialState(durationMs: number): EditState {
 }
 
 function readFormat(f: OutputFormat | null | undefined): OutputFormat {
-  if (f?.kind !== 'vertical') return { kind: 'horizontal' };
-  if (f.fill === 'crop' || f.fill === 'fit') return { kind: 'vertical', fill: f.fill };
-  if (f.fill === 'custom') return { kind: 'vertical', fill: 'custom', zoom: Math.max(0, Math.min(ZOOM_MAX, f.zoom ?? 0.5)) };
+  if (f?.kind === 'vertical') {
+    if (f.fill === 'crop' || f.fill === 'fit') return { kind: 'vertical', fill: f.fill };
+    if (f.fill === 'custom') return { kind: 'vertical', fill: 'custom', zoom: Math.max(0, Math.min(ZOOM_MAX, f.zoom ?? 0.5)) };
+    return { kind: 'horizontal' };
+  }
+  if (f?.kind === 'horizontal' && f.width != null && f.height != null) {
+    const size = evenSize(f.width, f.height);
+    if (size) return { kind: 'horizontal', width: size.width, height: size.height };
+  }
   return { kind: 'horizontal' };
 }
 

@@ -3,6 +3,7 @@
   import { beginGesture, commit, editorState, endGesture, preview, setDuration } from '$lib/editor-state.svelte';
   import { outToSeg, setFraming } from '$lib/edit-model';
   import { contextInset, place, ZOOM_MAX, zoomOf } from '$lib/frame-math';
+  import { stretchOf } from '$lib/output-size';
   import { isNeutral, sharpenKernel, svgColorValues } from '$lib/look';
   import { t } from '$lib/i18n.svelte';
   import { playback } from './playback.svelte';
@@ -83,6 +84,9 @@
   // En pantalla completa se ve el vídeo tal cual: el lienzo vertical es una herramienta de encuadre.
   const vert = $derived(format.kind === 'vertical' && !ui.fs);
   const zoom = $derived(zoomOf(format));
+  // El visor estira el vídeo al tamaño de salida, igual que el export: un 4:3 a 1920×1080 llena 16:9.
+  const stretch = $derived(stretchOf(format));
+  const stretched = $derived(!!stretch);
 
   let srcW = $state(0);
   let srcH = $state(0);
@@ -157,7 +161,7 @@
     const measure = () => {
       const st = stageEl?.getBoundingClientRect();
       const vr = video?.getBoundingClientRect();
-      const rr = vert ? frameEl?.getBoundingClientRect() : vr;
+      const rr = vert || stretched ? frameEl?.getBoundingClientRect() : vr;
       if (st && vr && rr && vr.width > 0) {
         const next = { x: rr.left - st.left, y: rr.top - st.top, w: rr.width, h: rr.height };
         if (next.x !== region.x || next.y !== region.y || next.w !== region.w || next.h !== region.h) region = next;
@@ -379,6 +383,9 @@
       <div
         class="frame"
         class:vert
+        class:stretch={stretched}
+        class:fs={ui.fs && stretched}
+        style:aspect-ratio={stretch ? `${stretch.width} / ${stretch.height}` : null}
         bind:this={frameEl}
         role={vert ? 'group' : undefined}
         aria-label={vert ? t('ed.framing') : undefined}
@@ -399,7 +406,7 @@
           playsinline
           style:filter={videoFilter}
           class:cmp={comparing}
-          class:fs={ui.fs}
+          class:fs={ui.fs && !stretched}
           class:nocursor={ui.fs && !ui.fsCtrlShow}
           style:left={vert ? `${(fg.x / OW) * 100}%` : null}
           style:top={vert ? `${(fg.y / OH) * 100}%` : null}
@@ -416,7 +423,7 @@
     {#if comparing && region.w > 0}
       <div
         class="compare"
-        class:flat={!vert}
+        class:flat={!vert && !stretched}
         data-theme="dark"
         style:left="{region.x}px"
         style:top="{region.y}px"
@@ -458,7 +465,7 @@
   {:else if editorState.error}
     <div class="prep mono err">{t('ed.trackSplitError', { error: String(editorState.error) })}</div>
   {/if}
-  {#if !ui.fs}<PlaybackBar surface={vert ? frameEl : video} container={stageEl} />{/if}
+  {#if !ui.fs}<PlaybackBar surface={vert || stretched ? frameEl : video} container={stageEl} />{/if}
 </div>
 
 {#if ui.fs && ui.fsCtrlShow}
@@ -642,6 +649,38 @@
      vertical pasa a ser el lienzo 9:16 y el vídeo se sitúa dentro con las cuentas del export. */
   .frame {
     display: contents;
+  }
+  /* El lienzo de salida: el vídeo se estira para llenarlo, igual que en el archivo exportado. */
+  .frame.stretch {
+    position: relative;
+    display: block;
+    height: 100%;
+    max-width: 100%;
+    border-radius: var(--r-md);
+    background: #000;
+    box-shadow: 0 24px 60px -28px rgba(0, 0, 0, 0.9);
+  }
+  .frame.stretch video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    max-width: none;
+    max-height: none;
+    object-fit: fill;
+    border-radius: inherit;
+    box-shadow: none;
+  }
+  .frame.stretch.fs {
+    position: fixed;
+    inset: 0;
+    width: auto;
+    height: 100vh;
+    max-width: 100vw;
+    margin: auto;
+    border-radius: 0;
+    box-shadow: none;
+    z-index: 9999;
   }
   .frame.vert {
     position: relative;
