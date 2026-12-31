@@ -11,6 +11,7 @@ use std::thread::JoinHandle;
 
 
 use windows::core::{Result, GUID, HSTRING, PCWSTR};
+use windows::Devices::Enumeration::{DeviceClass, DeviceInformation};
 use windows::Win32::Foundation::{CloseHandle, HANDLE};
 use windows::Win32::Media::Audio::{
     eCapture, eConsole, eRender, IAudioCaptureClient, IAudioClient, IMMDevice, IMMDeviceEnumerator,
@@ -308,6 +309,114 @@ fn selected_mic(enumerator: &IMMDeviceEnumerator, id: &str) -> Option<IMMDevice>
     device_active(&device).then_some(device)
 }
 
+#[derive(Clone, Debug, PartialEq, Eq)]
+struct CaptureInput {
+    winrt_id: String,
+    mm_id: String,
+    name: String,
+    active: bool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum MicChoice<'a> {
+    Selected(&'a CaptureInput),
+    SameName(&'a CaptureInput),
+    Default,
+}
+
+// Un mezclador virtual (Sonar y similares) puede dejar el endpoint viejo en la lista y crear
+// otro con el mismo nombre y un GUID nuevo. El ID guardado deja de servir; el nombre sí.
+fn choose_mic<'a>(saved_id: &str, saved_name: Option<&str>, inputs: &'a [CaptureInput]) -> MicChoice<'a> {
+    let saved_mm = mmdevice_id_from_winrt(saved_id);
+    if let Some(input) = inputs.iter().find(|d| d.active && (d.winrt_id == saved_id || d.mm_id == saved_mm)) {
+        return MicChoice::Selected(input);
+    }
+    let name = saved_name.filter(|n| !n.is_empty()).or_else(|| {
+        inputs
+            .iter()
+            .find(|d| d.winrt_id == saved_id || d.mm_id == saved_mm)
+            .map(|d| d.name.as_str())
+    });
+    if let Some(name) = name {
+        if let Some(input) = inputs.iter().find(|d| d.active && d.name.eq_ignore_ascii_case(name)) {
+            return MicChoice::SameName(input);
+        }
+    }
+    MicChoice::Default
+}
+
+fn list_capture_inputs(enumerator: &IMMDeviceEnumerator) -> Vec<CaptureInput> {
+    let Ok(collection) = DeviceInformation::FindAllAsyncDeviceClass(DeviceClass::AudioCapture).and_then(|op| op.get()) else {
+        return Vec::new();
+    };
+    let mut out = Vec::new();
+    for device in &collection {
+        let Ok(winrt_id) = device.Id() else { continue };
+        let Ok(name) = device.Name() else { continue };
+        let winrt_id = winrt_id.to_string();
+        let mm_id = mmdevice_id_from_winrt(&winrt_id);
+        let active = selected_mic(enumerator, &mm_id).is_some();
+        out.push(CaptureInput { winrt_id, mm_id, name: name.to_string(), active });
+    }
+    out
+}
+
+fn device_from_mm_id(enumerator: &IMMDeviceEnumerator, mm_id: &str) -> Result<IMMDevice> {
+    let id = HSTRING::from(mm_id);
+    unsafe { enumerator.GetDevice(&id) }
+}
+
+static LAST_MIC_NAME: Mutex<Option<String>> = Mutex::new(None);
+
+fn remember_mic_name(name: &str) {
+    if name.is_empty() {
+        return;
+    }
+    *LAST_MIC_NAME.lock().unwrap_or_else(|e| e.into_inner()) = Some(name.to_string());
+}
+
+fn remembered_mic_name() -> Option<String> {
+    LAST_MIC_NAME.lock().unwrap_or_else(|e| e.into_inner()).clone()
+}
+
+fn resolve_mic(enumerator: &IMMDeviceEnumerator, id: &str) -> Result<IMMDevice> {
+    static FALLBACK_LOGGED: AtomicBool = AtomicBool::new(false);
+    if let Some(device) = selected_mic(enumerator, id) {
+        FALLBACK_LOGGED.store(false, Ordering::SeqCst);
+        let inputs = list_capture_inputs(enumerator);
+        let mm = mmdevice_id_from_winrt(id);
+        if let Some(input) = inputs.iter().find(|d| d.winrt_id == id || d.mm_id == mm) {
+            remember_mic_name(&input.name);
+        }
+        return Ok(device);
+    }
+    let inputs = list_capture_inputs(enumerator);
+    let cached = remembered_mic_name();
+    match choose_mic(id, cached.as_deref(), &inputs) {
+        MicChoice::Selected(input) => {
+            remember_mic_name(&input.name);
+            device_from_mm_id(enumerator, &input.mm_id)
+        }
+        MicChoice::SameName(input) => {
+            if !FALLBACK_LOGGED.swap(true, Ordering::SeqCst) {
+                log::warn!(
+                    "micrófono: '{id}' ya no está activo; se reabre '{}' ({})",
+                    input.name,
+                    input.mm_id
+                );
+            }
+            remember_mic_name(&input.name);
+            device_from_mm_id(enumerator, &input.mm_id)
+        }
+        MicChoice::Default => {
+            if !FALLBACK_LOGGED.swap(true, Ordering::SeqCst) {
+                log::warn!("micrófono: '{id}' no está activo; se usa la entrada por defecto");
+            }
+            default_endpoint(enumerator, true)
+        }
+    }
+}
+
 fn default_endpoint(enumerator: &IMMDeviceEnumerator, capture: bool) -> Result<IMMDevice> {
     if capture {
         unsafe { enumerator.GetDefaultAudioEndpoint(eCapture, eConsole) }
@@ -320,21 +429,7 @@ fn resolve_device(kind: &TrackKind) -> Result<IMMDevice> {
     let enumerator = enumerator()?;
     let device = match kind {
         TrackKind::SystemLoopback => default_endpoint(&enumerator, false),
-        TrackKind::Microphone(id) => {
-            static FALLBACK_LOGGED: AtomicBool = AtomicBool::new(false);
-            if let Some(device) = selected_mic(&enumerator, id) {
-                FALLBACK_LOGGED.store(false, Ordering::SeqCst);
-                Ok(device)
-            } else {
-                // El ID guardado puede quedar inválido tras un reinicio del mezclador virtual,
-                // un USB que reenumera o un endpoint deshabilitado. El micro por defecto deja
-                // la pista viva; si el elegido vuelve, pump_stream lo retoma.
-                if !FALLBACK_LOGGED.swap(true, Ordering::SeqCst) {
-                    log::warn!("micrófono: '{id}' no está activo; se usa la entrada por defecto");
-                }
-                default_endpoint(&enumerator, true)
-            }
-        }
+        TrackKind::Microphone(id) => resolve_mic(&enumerator, id),
     }?;
     if let Ok(did) = unsafe { device.GetId() } {
         let did = unsafe { did.to_string() }.unwrap_or_default();
@@ -588,27 +683,16 @@ fn packet_timestamp(qpc: u64, flags: u32, now: i64) -> (i64, bool) {
     }
 }
 
-fn mic_health(
-    enumerator: &IMMDeviceEnumerator,
-    selected: &str,
-    opened_id: &str,
-) -> Option<&'static str> {
-    if let Some(device) = selected_mic(enumerator, selected) {
-        let id = device_id(&device);
-        if !id.is_empty() && id != opened_id {
-            return Some("el micrófono elegido volvió o cambió de endpoint");
-        }
-        return None;
-    }
-    match default_endpoint(enumerator, true) {
+fn mic_health(kind: &TrackKind, opened_id: &str) -> Option<&'static str> {
+    match resolve_device(kind) {
         Ok(device) => {
             let id = device_id(&device);
             if id.is_empty() {
                 Some("sin entrada de captura")
             } else if id != opened_id {
-                Some("entrada por defecto distinta")
+                Some("el micrófono hay que reabrir en otro endpoint")
             } else if !device_active(&device) {
-                Some("entrada por defecto inactiva")
+                Some("endpoint inactivo")
             } else {
                 None
             }
@@ -728,18 +812,18 @@ fn pump_stream(
                 wasapi_err("GetCurrentPadding", &e);
                 return StreamEnd::Lost("cliente invalidado");
             }
-            if let Some(en) = &enumerator {
-                match kind {
-                    TrackKind::SystemLoopback => {
+            match kind {
+                TrackKind::SystemLoopback => {
+                    if let Some(en) = &enumerator {
                         let current = default_endpoint(en, false).map(|d| device_id(&d)).unwrap_or_default();
                         if !current.is_empty() && current != stream.device_id {
                             return StreamEnd::Lost("cambió la salida por defecto");
                         }
                     }
-                    TrackKind::Microphone(id) => {
-                        if let Some(why) = mic_health(en, id, &stream.device_id) {
-                            return StreamEnd::Lost(why);
-                        }
+                }
+                TrackKind::Microphone(_) => {
+                    if let Some(why) = mic_health(kind, &stream.device_id) {
+                        return StreamEnd::Lost(why);
                     }
                 }
             }
@@ -1246,5 +1330,47 @@ mod tests {
         assert_eq!(packet_timestamp(now as u64, flag, now), (now, true));
         // Deriva pequeña: se conserva el timestamp del paquete.
         assert_eq!(packet_timestamp((now - 50_000) as u64, 0, now), (now - 50_000, false));
+    }
+
+    fn input(winrt: &str, mm: &str, name: &str, active: bool) -> CaptureInput {
+        CaptureInput { winrt_id: winrt.into(), mm_id: mm.into(), name: name.into(), active }
+    }
+
+    #[test]
+    fn a_recreated_virtual_mic_is_matched_by_name_when_the_saved_id_goes_stale() {
+        let saved = r"\\?\SWD#MMDEVAPI#{0.0.1.00000000}.{old-guid}#{iface}";
+        let inputs = [
+            input(saved, "{0.0.1.00000000}.{old-guid}", "SteelSeries Sonar - Microphone", false),
+            input(
+                r"\\?\SWD#MMDEVAPI#{0.0.1.00000000}.{new-guid}#{iface}",
+                "{0.0.1.00000000}.{new-guid}",
+                "SteelSeries Sonar - Microphone",
+                true,
+            ),
+            input("other", "{0.0.1.00000000}.{phys}", "Headset Microphone", true),
+        ];
+        match choose_mic(saved, None, &inputs) {
+            MicChoice::SameName(found) => assert_eq!(found.mm_id, "{0.0.1.00000000}.{new-guid}"),
+            other => panic!("se esperaba el endpoint recreado, no {other:?}"),
+        }
+    }
+
+    #[test]
+    fn an_active_saved_microphone_is_kept_even_if_another_device_shares_the_name() {
+        let saved = "{0.0.1.00000000}.{keep}";
+        let inputs = [
+            input(saved, saved, "SteelSeries Sonar - Microphone", true),
+            input("new", "{0.0.1.00000000}.{new}", "SteelSeries Sonar - Microphone", true),
+        ];
+        match choose_mic(saved, Some("SteelSeries Sonar - Microphone"), &inputs) {
+            MicChoice::Selected(found) => assert_eq!(found.mm_id, saved),
+            other => panic!("debía conservarse el ID guardado, no {other:?}"),
+        }
+    }
+
+    #[test]
+    fn a_missing_microphone_without_a_name_match_falls_back_to_default() {
+        let inputs = [input("phys", "{phys}", "Headset Microphone", true)];
+        assert_eq!(choose_mic("{gone}", Some("SteelSeries Sonar - Microphone"), &inputs), MicChoice::Default);
     }
 }
