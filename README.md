@@ -78,11 +78,11 @@
 
 ## Default shortcuts
 
-| Action               | Shortcut    |
-| -------------------- | ----------- |
-| Save replay          | `Alt + F8`  |
-| Start/stop recording | `Alt + F9`  |
-| Open Flashback       | `Alt + F10` |
+| Action                | Shortcut    |
+| --------------------- | ----------- |
+| Save replay           | `Alt + F8`  |
+| Start/stop recording  | `Alt + F9`  |
+| Show / hide Flashback | `Alt + F10` |
 
 All of them can be changed in **Settings › Shortcuts**.
 
