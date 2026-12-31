@@ -313,6 +313,8 @@ pub struct CapturePrefs {
     pub noise_level: u32,
     pub sound: String,
     pub hotkeys: HotkeyPrefs,
+    // "wgc" | "dxgi". Por defecto WGC. DXGI es la alternativa sin borde amarillo.
+    pub capture_method: String,
 }
 
 #[derive(Clone, Serialize, Deserialize, PartialEq, Eq, Debug)]
@@ -339,6 +341,7 @@ impl Default for CapturePrefs {
             noise_level: 50,
             sound: "normal".into(),
             hotkeys: HotkeyPrefs::default(),
+            capture_method: "wgc".into(),
         }
     }
 }
@@ -371,6 +374,12 @@ impl CapturePrefs {
         }
         if !["all", "game", "apps"].contains(&self.audio_mode.as_str()) {
             self.audio_mode = d.audio_mode;
+        }
+        if self.capture_method == "dxgi" {
+            self.capture_method = "dxgi".into();
+        } else {
+            // "auto" de instalaciones intermedias y cualquier valor raro vuelven a WGC.
+            self.capture_method = "wgc".into();
         }
         self.audio_apps.retain(|a| !a.exe.trim().is_empty());
         let mut seen = std::collections::HashSet::new();

@@ -13,6 +13,9 @@ export const FPS_OPTIONS = [20, 30, 60, 120, 240];
 
 export type QualityKey = 'low' | 'normal' | 'high' | 'veryhigh' | 'ultra';
 
+export type CaptureMethod = 'wgc' | 'dxgi';
+export const CAPTURE_METHOD_OPTIONS: CaptureMethod[] = ['wgc', 'dxgi'];
+
 export type AudioMode = 'all' | 'game' | 'apps';
 export type AudioApp = { exe: string; name: string; path: string };
 
@@ -83,6 +86,7 @@ export const captureConfig = $state<{
   micDevice: string;
   noiseSuppression: boolean;
   noiseLevel: number;
+  captureMethod: CaptureMethod;
 }>({
   fps: loadFps(),
   quality: loadQuality(),
@@ -92,7 +96,8 @@ export const captureConfig = $state<{
   mic: loadMic(),
   micDevice: loadMicDevice(),
   noiseSuppression: true,
-  noiseLevel: 50
+  noiseLevel: 50,
+  captureMethod: 'wgc'
 });
 
 export function qualityLabel(key: QualityKey): string {
@@ -198,5 +203,10 @@ export function setNoiseSuppression(enabled: boolean) {
 
 export function setNoiseLevel(level: number) {
   captureConfig.noiseLevel = level;
+  pushCapturePrefs();
+}
+
+export function setCaptureMethod(method: CaptureMethod) {
+  captureConfig.captureMethod = method;
   pushCapturePrefs();
 }

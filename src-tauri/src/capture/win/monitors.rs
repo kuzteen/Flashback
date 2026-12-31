@@ -211,7 +211,7 @@ fn bmp_data_url(w: i32, h: i32, pixels: &[u8]) -> String {
 
 // El nombre de dispositivo (\\.\DISPLAY1) es estable en la sesión: lo usamos
 // como id para volver a resolver el HMONITOR al arrancar la captura.
-fn resolve_monitor(id: &str) -> Option<HMONITOR> {
+pub(super) fn resolve_monitor(id: &str) -> Option<HMONITOR> {
     enum_monitors().into_iter().find(|&hmon| {
         let mut info = MONITORINFOEXW::default();
         info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFOEXW>() as u32;

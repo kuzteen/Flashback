@@ -545,6 +545,7 @@ pub fn toggle_recording(app: &AppHandle) {
         prefs.mic,
         mic_device,
         encoder,
+        prefs.capture_method.clone(),
     );
     match started {
         Ok(tapped) => {

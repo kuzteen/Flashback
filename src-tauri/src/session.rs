@@ -125,7 +125,7 @@ fn reconcile(app: &AppHandle) {
                 t.clone()
             };
             format!(
-                "{t}|{}|{}|{}|{}|{}|{mic}|{}|{}",
+                "{t}|{}|{}|{}|{}|{}|{mic}|{}|{}|{}",
                 prefs.seconds,
                 prefs.fps,
                 prefs.quality,
@@ -134,7 +134,8 @@ fn reconcile(app: &AppHandle) {
                 prefs.noise_suppression,
                 crate::appaudio::configured()
                     .map(|apps| apps.iter().map(|a| a.exe.to_lowercase()).collect::<Vec<_>>().join(","))
-                    .unwrap_or_else(|| "all".into())
+                    .unwrap_or_else(|| "all".into()),
+                prefs.capture_method
             )
         }
         _ => "off".to_string(),
@@ -184,6 +185,7 @@ fn start_replay(app: &AppHandle, target: String, prefs: &CapturePrefs, mic_devic
         prefs.mic,
         mic_device,
         encoder,
+        prefs.capture_method.clone(),
         on_retarget,
         card_text,
     )

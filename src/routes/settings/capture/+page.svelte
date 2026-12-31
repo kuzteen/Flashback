@@ -20,10 +20,13 @@
     setMicDevice,
     setNoiseSuppression,
     setNoiseLevel,
+    setCaptureMethod,
     qualityLabel,
     FPS_OPTIONS,
     QUALITY_OPTIONS,
-    RES_OPTIONS
+    RES_OPTIONS,
+    CAPTURE_METHOD_OPTIONS,
+    type CaptureMethod
   } from '$lib/capture-config.svelte';
 
 
@@ -31,6 +34,9 @@
   const fpsOptions = FPS_OPTIONS.map((o) => ({ label: `${o} fps`, value: o }));
   const qualityOptions = $derived(QUALITY_OPTIONS.map((o) => ({ label: qualityLabel(o.key), value: o.key })));
   const bufferOptions = BUFFER_OPTIONS.map((o) => ({ label: o.label, value: o.seconds }));
+  const captureMethodOptions = $derived(
+    CAPTURE_METHOD_OPTIONS.map((value) => ({ label: t(`settings.captureMethod.${value}`), value }))
+  );
   // Solo los encoders que existen en este equipo, y Auto dice cuál elegiría. Uno guardado que ya
   // no está (otra GPU) se sigue mostrando para que la elección no cambie sola en pantalla.
   let encoder = $state('Auto');
@@ -276,6 +282,14 @@
 <SettingGroup id="advanced" title={t('settings.group.advanced')}>
   <SettingRow title={t('settings.encoder')} desc={encoderDescription}>
     <Stepper value={encoder} options={encoderOptions} onchange={setEncoder} ariaLabel={t('settings.encoder')} />
+  </SettingRow>
+  <SettingRow title={t('settings.captureMethod')} desc={t('settings.captureMethod.desc')}>
+    <Stepper
+      value={captureConfig.captureMethod}
+      options={captureMethodOptions}
+      onchange={(value) => setCaptureMethod(value as CaptureMethod)}
+      ariaLabel={t('settings.captureMethod')}
+    />
   </SettingRow>
 </SettingGroup>
 

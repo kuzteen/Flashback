@@ -70,6 +70,7 @@ pub fn start(
     _mic: bool,
     _mic_device: String,
     _encoder_pref: String,
+    _capture_method: String,
 ) -> Result<bool, String> {
     Err("La captura solo está disponible en Windows".into())
 }
@@ -95,6 +96,7 @@ pub fn start_replay(
     _mic: bool,
     _mic_device: String,
     _encoder_pref: String,
+    _capture_method: String,
 ) -> Result<(), String> {
     Err("El replay solo está disponible en Windows".into())
 }

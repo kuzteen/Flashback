@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { replay } from './replay.svelte';
-import { captureConfig, type AudioApp, type AudioMode, type QualityKey } from './capture-config.svelte';
+import { captureConfig, type AudioApp, type AudioMode, type CaptureMethod, type QualityKey } from './capture-config.svelte';
 import { hotkeys, hotkeyFailed } from './hotkeys.svelte';
 import { replaySound, type SoundLevel } from './replay-sound.svelte';
 
@@ -20,6 +20,7 @@ type CapturePrefs = {
   noiseLevel: number;
   sound: SoundLevel;
   hotkeys: { save: string; record: string; open: string };
+  captureMethod: CaptureMethod;
 };
 
 let ready = false;
@@ -39,7 +40,8 @@ function current(): CapturePrefs {
     noiseSuppression: captureConfig.noiseSuppression,
     noiseLevel: captureConfig.noiseLevel,
     sound: replaySound.level,
-    hotkeys: { save: hotkeys.saveReplay, record: hotkeys.record, open: hotkeys.open }
+    hotkeys: { save: hotkeys.saveReplay, record: hotkeys.record, open: hotkeys.open },
+    captureMethod: captureConfig.captureMethod
   };
 }
 
@@ -55,7 +57,8 @@ function apply(p: CapturePrefs) {
     mic: p.mic,
     micDevice: p.micDevice,
     noiseSuppression: p.noiseSuppression,
-    noiseLevel: p.noiseLevel
+    noiseLevel: p.noiseLevel,
+    captureMethod: p.captureMethod === 'dxgi' ? 'dxgi' : 'wgc'
   });
   replaySound.level = p.sound;
   Object.assign(hotkeys, { saveReplay: p.hotkeys.save, record: p.hotkeys.record, open: p.hotkeys.open });
