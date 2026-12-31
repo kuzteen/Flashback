@@ -32,6 +32,12 @@ mod thumbnail;
 mod toast;
 mod watermark;
 
+/// GitHub in-app updates stay on unless this is a Microsoft Store build.
+#[tauri::command]
+fn github_updater_enabled() -> bool {
+    cfg!(not(feature = "microsoft-store"))
+}
+
 #[tauri::command]
 async fn game_hero(
     app: tauri::AppHandle,
@@ -991,8 +997,15 @@ pub fn run() {
             show_main(app);
         }));
     }
+    builder = builder.plugin(tauri_plugin_opener::init());
+    // Store builds leave GitHub updates unregistered; Microsoft Store delivers those.
+    #[cfg(not(feature = "microsoft-store"))]
+    {
+        builder = builder
+            .plugin(tauri_plugin_updater::Builder::new().build())
+            .plugin(tauri_plugin_process::init());
+    }
     builder
-        .plugin(tauri_plugin_opener::init())
         .setup(|app| {
             use tauri::Manager;
             if let Ok(dir) = app.path().app_log_dir() {
@@ -1075,6 +1088,7 @@ pub fn run() {
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
+            github_updater_enabled,
             game_hero,
             game_icon,
             detect_game,
@@ -1198,6 +1212,31 @@ mod tests {
         for dir in ["$APPDATA/playlist-covers", "$APPDATA/clip-covers", "$APPCACHE/artwork", "$APPCACHE/artwork-search"] {
             assert!(scope.contains(&format!("{dir}/*").as_str()), "{dir} fuera del ámbito");
         }
+    }
+
+    #[test]
+    fn github_updater_reads_the_latest_release_manifest() {
+        let conf: serde_json::Value = serde_json::from_str(include_str!("../tauri.conf.json")).unwrap();
+        assert_eq!(conf["bundle"]["createUpdaterArtifacts"], true);
+        let endpoints = conf["plugins"]["updater"]["endpoints"].as_array().unwrap();
+        assert_eq!(
+            endpoints[0].as_str(),
+            Some("https://github.com/kuzteen/Flashback/releases/latest/download/latest.json")
+        );
+        assert!(!conf["plugins"]["updater"]["pubkey"].as_str().unwrap().is_empty());
+        // Las etiquetas publicadas son vX.Y.Z; latest.json y la app usan X.Y.Z, que el plugin compara como semver.
+        let version = conf["version"].as_str().unwrap();
+        assert!(
+            version.split('.').count() == 3 && version.split('.').all(|p| p.chars().all(|c| c.is_ascii_digit())),
+            "la versión de la app debe ser X.Y.Z para compararla con latest.json"
+        );
+        let parts: Vec<u32> = version.split('.').map(|p| p.parse().unwrap()).collect();
+        assert!(parts.as_slice() > [1, 32, 4].as_slice(), "la siguiente release debe quedar por encima de 1.32.4");
+    }
+
+    #[test]
+    fn github_updates_follow_the_store_build_flag() {
+        assert_eq!(super::github_updater_enabled(), cfg!(not(feature = "microsoft-store")));
     }
 
     #[test]
