@@ -36,3 +36,11 @@ export function confirmDeletePlaylist(name: string): Promise<boolean> {
     confirmLabel: t('confirm.delete')
   });
 }
+
+export function confirmDeleteLookPreset(name: string): Promise<boolean> {
+  return ask({
+    title: t('confirm.lookPresetDeleteTitle'),
+    message: t('confirm.lookPresetDeleteOne', { name }),
+    confirmLabel: t('confirm.delete')
+  });
+}

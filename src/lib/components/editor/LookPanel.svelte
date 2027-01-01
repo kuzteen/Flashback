@@ -2,6 +2,7 @@
   import { onDestroy } from 'svelte';
   import SidePanel from './SidePanel.svelte';
   import ValueInput from './ValueInput.svelte';
+  import LookPresets from './LookPresets.svelte';
   import { beginGesture, commit, editorState, endGesture, preview } from '$lib/editor-state.svelte';
   import { NEUTRAL_LOOK, isNeutral, type Look } from '$lib/look';
   import { t } from '$lib/i18n.svelte';
@@ -80,6 +81,7 @@
       <h3 class="title">{t('ed.look')}</h3>
       <button class="reset" disabled={neutral} onclick={resetAll}>{t('ed.lookReset')}</button>
     </div>
+    <LookPresets {look} onapply={(next) => commit({ ...editorState.edit, look: next })} />
     {#each ROWS as r (r.key)}
       {@const v = Math.round(look[r.key] * 100)}
       {@const position = (v - r.min) / (100 - r.min)}
