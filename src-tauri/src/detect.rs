@@ -15,6 +15,9 @@ const GENERIC: &[&str] = &["javaw.exe", "java.exe", "python.exe", "pythonw.exe"]
 // La lista de Discord marca como lanzador el cliente de estos juegos, pero es donde se juega
 // buena parte de la sesión (selección de campeón, lobby) y no un simple lanzador de terceros.
 const GAME_CLIENTS: &[&str] = &["leagueclientux.exe"];
+// Entradas de la lista de Discord que chocan con programas que no son juegos. The Witcher 3 REDkit
+// se detecta por x64_redkit/editor.exe, y Equalizer APO tambien trae un Editor.exe.
+const IGNORED_GAMES: &[&str] = &["The Witcher 3 REDkit"];
 
 // Minecraft corre sobre Java y sus clientes (Lunar, Badlion…) ni están en la lista
 // de Discord: se reconoce por la ruta del proceso, que delata el cliente usado.
@@ -97,6 +100,9 @@ fn build_map(list: Vec<Detectable>) -> GameMap {
     // (game.exe, nw.exe, anti-cheats, helpers de motor…) se descarta: marca None.
     let mut owners: HashMap<String, Option<GameEntry>> = HashMap::new();
     for game in list {
+        if IGNORED_GAMES.contains(&game.name.as_str()) {
+            continue;
+        }
         // Icono nativo del juego en el CDN de Discord (si la entrada trae hash de icono).
         let icon_url = match (game.id.is_empty(), &game.icon_hash) {
             (false, Some(hash)) => Some(format!(
