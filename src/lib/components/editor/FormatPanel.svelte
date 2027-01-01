@@ -227,7 +227,7 @@
     transition: background-color 220ms ease 140ms;
   }
   .sheet.solid {
-    background: #050505;
+    background: var(--base);
     pointer-events: auto;
     transition: background-color 180ms ease;
   }
@@ -341,9 +341,9 @@
     overflow: hidden auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
-    background: #050505;
-    color: #d6d6d6;
-    font-family: Inter, system-ui, sans-serif;
+    background: var(--base);
+    color: var(--text-1);
+    font-family: var(--font-ui);
     font-size: 14px;
     line-height: normal;
   }
@@ -356,27 +356,28 @@
     gap: 16px;
   }
   .reset {
-    color: #ddd;
+    color: var(--text-1);
     font: inherit;
     font-size: 14px;
     transition: color 160ms ease;
   }
   .reset:disabled {
-    color: #555;
+    color: var(--text-3);
+    opacity: 0.4;
     cursor: default;
   }
   .title {
     flex: 1;
     text-align: right;
     font-size: 14px;
-    color: #999;
+    color: var(--text-2);
     font-weight: 600;
     letter-spacing: 1px;
     text-transform: uppercase;
   }
   .rule {
     height: 1px;
-    background: #222;
+    background: var(--bg-2);
     flex: none;
   }
   .group {
@@ -388,7 +389,7 @@
     display: flex;
     justify-content: space-between;
     font-size: 12px;
-    color: #999;
+    color: var(--text-2);
     font-weight: 600;
     letter-spacing: 1px;
     text-transform: uppercase;
@@ -406,19 +407,19 @@
     justify-content: center;
     gap: 10px;
     padding: 0;
-    color: #999;
-    background: #121212;
+    color: var(--text-2);
+    background: var(--surface);
     border: 1px solid transparent;
     border-radius: 5px;
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
   .tile:hover {
-    color: #ddd;
+    color: var(--text-1);
   }
   .tile.on {
-    color: #ddd;
-    background: #222;
-    border-color: #ececec;
+    color: var(--text-1);
+    background: var(--bg-2);
+    border-color: var(--accent);
   }
   .shape {
     border: 2px solid currentColor;
@@ -453,26 +454,26 @@
     padding: 0 12px;
     font: inherit;
     font-size: 13px;
-    color: #999;
+    color: var(--text-2);
     background: transparent;
     border: 1px solid transparent;
     border-radius: 5px;
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
   .sizes button:hover {
-    color: #ddd;
-    background: #121212;
+    color: var(--text-1);
+    background: var(--surface);
   }
   .sizes button.on {
-    color: #ddd;
-    background: #222;
-    border-color: #ececec;
+    color: var(--text-1);
+    background: var(--bg-2);
+    border-color: var(--accent);
   }
   .badge {
     padding: 2px 6px;
     font-size: 11px;
-    color: #999;
-    background: #1a1a1a;
+    color: var(--text-2);
+    background: var(--bg-1);
     border-radius: 4px;
   }
   /* El aviso de ampliación es más largo que el resto de tips del editor. */
@@ -490,19 +491,19 @@
     height: 40px;
     font: inherit;
     font-size: 13px;
-    color: #999;
-    background: #121212;
+    color: var(--text-2);
+    background: var(--surface);
     border: 1px solid transparent;
     border-radius: 5px;
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
   .seg button:hover {
-    color: #ddd;
+    color: var(--text-1);
   }
   .seg button.on {
-    color: #ddd;
-    background: #222;
-    border-color: #ececec;
+    color: var(--text-1);
+    background: var(--bg-2);
+    border-color: var(--accent);
   }
   .row {
     display: flex;
@@ -515,7 +516,7 @@
   }
   .val {
     position: relative;
-    color: #d6d6d6;
+    color: var(--text-1);
   }
   .zv.hidden {
     visibility: hidden;
@@ -531,14 +532,14 @@
     top: 8px;
     height: 8px;
     border-radius: 2px;
-    background: #262626;
+    background: var(--bg-2);
   }
   .trail {
     position: absolute;
     left: 0;
     top: 8px;
     height: 8px;
-    background: rgba(168, 168, 168, 0.5);
+    background: color-mix(in srgb, var(--text-2) 50%, transparent);
   }
   .thumb {
     position: absolute;
@@ -547,7 +548,7 @@
     height: 18px;
     margin-left: -11px;
     border-radius: 5px;
-    background: #ececec;
+    background: var(--accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -556,7 +557,7 @@
   .bar {
     width: 9px;
     height: 2px;
-    background: #222;
+    background: var(--bg-2);
   }
   .fader {
     position: absolute;
@@ -570,7 +571,7 @@
     margin: 0;
     font-size: 12px;
     line-height: 1.45;
-    color: #777;
+    color: var(--text-3);
   }
   @media (prefers-reduced-motion: reduce) {
     .panel,

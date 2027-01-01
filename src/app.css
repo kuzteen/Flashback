@@ -1,31 +1,31 @@
 :root {
-  --base: #0a0a0a;
-  --surface: #121212;
+  --base: #0c0b0a;
+  --surface: #141311;
 
-  --bg-0: #161616;
-  --bg-1: #1c1c1d;
-  --bg-2: #232324;
-  --bg-3: #2c2c2e;
+  --bg-0: #181715;
+  --bg-1: #1c1b18;
+  --bg-2: #242220;
+  --bg-3: #2e2b28;
   --bg-hover: rgba(255, 255, 255, 0.05);
-  --field: #101010;
+  --field: #121110;
 
   --line: rgba(255, 255, 255, 0.08);
   --line-strong: rgba(255, 255, 255, 0.15);
   --ring: rgba(255, 255, 255, 0.08);
   --ring-strong: rgba(255, 255, 255, 0.16);
 
-  --text-0: #ededed;
-  --text-1: #c4c4c6;
-  --text-2: #97979c;
-  --text-3: #6f6f76;
+  --text-0: #ede8df;
+  --text-1: #c9c4bb;
+  --text-2: #9c968c;
+  --text-3: #837d74;
 
-  --accent: #e8eaee;
-  --accent-soft: #ffffff;
-  --accent-deep: #d5d8de;
-  --accent-glow: rgba(232, 234, 238, 0.18);
-  --on-accent: #0a0a0a;
+  --accent: #ede8df;
+  --accent-soft: #faf7f2;
+  --accent-deep: #d9d2c6;
+  --accent-glow: rgba(237, 232, 223, 0.18);
+  --on-accent: #0c0b0a;
 
-  --bright: #f0f2f7;
+  --bright: #faf7f2;
   --on-bright: #000;
 
   --rec: #ff5b5b;
@@ -37,14 +37,14 @@
   --link: #5b9dff;
   --link-hover: #8ab6ff;
 
-  --glass: rgba(18, 18, 20, 0.72);
-  --glass-soft: rgba(18, 18, 20, 0.62);
+  --glass: rgba(20, 19, 17, 0.72);
+  --glass-soft: rgba(20, 19, 17, 0.62);
   --glass-edge: rgba(255, 255, 255, 0.06);
   --scrim: rgba(0, 0, 0, 0.62);
   --shadow-pop: 0 18px 42px -14px rgba(0, 0, 0, 0.7);
   --shadow-float: 0 12px 30px -10px rgba(0, 0, 0, 0.7);
   --shadow-dialog: 0 24px 60px -18px rgba(0, 0, 0, 0.8);
-  --wave: rgba(237, 237, 237, 0.55);
+  --wave: rgba(237, 232, 223, 0.55);
   --wave-off: rgba(255, 255, 255, 0.14);
   --wave-base: rgba(255, 255, 255, 0.07);
 

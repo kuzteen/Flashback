@@ -283,7 +283,7 @@
     font-size: 12px;
     font-weight: 400;
     line-height: normal;
-    color: #999;
+    color: var(--text-2);
   }
   .presets-head span:first-child {
     font-weight: 600;
@@ -291,7 +291,7 @@
     text-transform: uppercase;
   }
   .who {
-    color: #999;
+    color: var(--text-2);
   }
   .row {
     display: flex;
@@ -312,19 +312,19 @@
     height: 36px;
     flex: none;
     padding: 0;
-    color: #ddd;
-    background: #121212;
+    color: var(--text-1);
+    background: var(--surface);
     border: 1px solid transparent;
     border-radius: 5px;
   }
   .tile.on {
-    background: #222;
-    border-color: #ececec;
+    background: var(--bg-2);
+    border-color: var(--accent);
   }
   .more {
     margin-left: auto;
     background: transparent;
-    color: #999;
+    color: var(--text-2);
     border: 0;
   }
   .menu {
@@ -337,8 +337,8 @@
     flex-direction: column;
     gap: 2px;
     padding: 5px;
-    background: #121212;
-    border: 1px solid #222;
+    background: var(--surface);
+    border: 1px solid var(--bg-2);
     border-radius: 5px;
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   }
@@ -434,11 +434,11 @@
   .card {
     width: min(420px, calc(100vw - 40px));
     padding: 24px 24px 20px;
-    background: #050505;
-    border: 1px solid #222;
+    background: var(--base);
+    border: 1px solid var(--bg-2);
     border-radius: 5px;
-    color: #d6d6d6;
-    font-family: Inter, system-ui, sans-serif;
+    color: var(--text-1);
+    font-family: var(--font-ui);
     line-height: normal;
   }
   .dlg {
@@ -461,14 +461,14 @@
     height: 40px;
     padding: 0 12px;
     font-size: 14px;
-    color: #d6d6d6;
-    background: #121212;
-    border: 1px solid #222;
+    color: var(--text-1);
+    background: var(--surface);
+    border: 1px solid var(--bg-2);
     border-radius: 5px;
     outline: none;
   }
   .field input:focus {
-    border-color: #ececec;
+    border-color: var(--accent);
   }
   .field input[aria-invalid='true'] {
     border-color: var(--rec);
@@ -494,21 +494,21 @@
     border-radius: var(--r-sm);
   }
   .ghost {
-    color: #ddd;
-    border: 1px solid #333;
+    color: var(--text-1);
+    border: 1px solid var(--bg-3);
     border-radius: 5px;
     background: transparent;
   }
   .ghost:hover {
-    color: #fff;
+    color: var(--accent-soft);
   }
   .primary {
-    color: #050505;
-    background: #ececec;
+    color: var(--on-accent);
+    background: var(--accent);
     border: 0;
     border-radius: 5px;
   }
   .primary:hover {
-    background: #fff;
+    background: var(--accent-soft);
   }
 </style>

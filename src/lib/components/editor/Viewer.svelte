@@ -344,7 +344,7 @@
     position: relative;
     flex: 1;
     min-height: 0;
-    background: #050505;
+    background: var(--base);
     overflow: hidden;
   }
   /* inset: 0 fija un alto definido para que el vídeo, con max-height: 100%, se reescale al

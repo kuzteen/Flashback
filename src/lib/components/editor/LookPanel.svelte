@@ -183,7 +183,7 @@
     transition: background-color 220ms ease 140ms;
   }
   .sheet.solid {
-    background: #050505;
+    background: var(--base);
     pointer-events: auto;
     transition: background-color 180ms ease;
   }
@@ -316,9 +316,9 @@
     overflow: hidden auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
-    background: #050505;
-    color: #d6d6d6;
-    font-family: Inter, system-ui, sans-serif;
+    background: var(--base);
+    color: var(--text-1);
+    font-family: var(--font-ui);
     font-size: 14px;
     line-height: normal;
   }
@@ -333,24 +333,25 @@
   .title {
     flex: 1;
     font-size: 14px;
-    color: #999;
+    color: var(--text-2);
     font-weight: 600;
     letter-spacing: 1px;
     text-transform: uppercase;
   }
   .reset {
-    color: #ddd;
+    color: var(--text-1);
     font: inherit;
     font-size: 14px;
     transition: color 160ms ease;
   }
   .reset:disabled {
-    color: #555;
+    color: var(--text-3);
+    opacity: 0.4;
     cursor: default;
   }
   .rule {
     height: 1px;
-    background: #222;
+    background: var(--bg-2);
     flex: none;
   }
   .sliders {
@@ -374,7 +375,7 @@
   }
   .val {
     position: relative;
-    color: #d6d6d6;
+    color: var(--text-1);
   }
   .rv.hidden {
     visibility: hidden;
@@ -390,7 +391,7 @@
     top: 8px;
     height: 8px;
     border-radius: 2px;
-    background: #262626;
+    background: var(--bg-2);
   }
   .track.soft {
     border-radius: 4px;
@@ -399,7 +400,7 @@
     position: absolute;
     top: 8px;
     height: 8px;
-    background: rgba(168, 168, 168, 0.5);
+    background: color-mix(in srgb, var(--text-2) 50%, transparent);
   }
   .thumb {
     position: absolute;
@@ -408,7 +409,7 @@
     height: 18px;
     margin-left: -11px;
     border-radius: 5px;
-    background: #ececec;
+    background: var(--accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -420,7 +421,7 @@
   .bar {
     width: 9px;
     height: 2px;
-    background: #222;
+    background: var(--bg-2);
   }
   .fader {
     position: absolute;
@@ -439,18 +440,18 @@
     height: 40px;
     border-radius: 5px;
     background: transparent;
-    border: 1px solid #333;
+    border: 1px solid var(--bg-3);
     font: inherit;
     font-size: 13px;
-    color: #ddd;
+    color: var(--text-1);
   }
   .act:hover:not(:disabled) {
-    border-color: #555;
+    border-color: var(--line-strong);
   }
   .act[aria-pressed='true'] {
-    background: #222;
-    border-color: #ececec;
-    color: #fff;
+    background: var(--bg-2);
+    border-color: var(--accent);
+    color: var(--accent-soft);
   }
   .act:disabled {
     opacity: 0.4;
