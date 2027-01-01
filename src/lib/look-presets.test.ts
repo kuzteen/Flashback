@@ -104,8 +104,8 @@ describe('look presets', () => {
 
   it('shows as many preset icons as fit beside the list button', () => {
     expect(fittingPresetCount(0)).toBe(0);
-    expect(fittingPresetCount(34)).toBe(0);
-    expect(fittingPresetCount(74)).toBe(1);
-    expect(fittingPresetCount(234)).toBe(5);
+    expect(fittingPresetCount(36)).toBe(0);
+    expect(fittingPresetCount(80)).toBe(1);
+    expect(fittingPresetCount(312)).toBe(6);
   });
 });
