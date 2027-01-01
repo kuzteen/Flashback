@@ -975,7 +975,7 @@ const es: Record<string, string> = {
   'ed.fmtOriginal': 'Original',
   'ed.outRes': 'Resolución de salida',
   'ed.outResHint': 'El clip se estira hasta llenar este tamaño. Original conserva la resolución grabada.',
-  'ed.upscale': 'Ampliado',
+  'ed.upscale': 'Reescalado',
   'ed.upscaleHint': 'No añade detalle real, pero puede ayudar a que YouTube dé más bitrate.',
   'ed.fill': 'Relleno',
   'ed.fillCrop': 'Recorte',
