@@ -615,7 +615,7 @@
             </button>
             <span class="sep">|</span>
             <button class="seg rec-hotkey" title={t('cap.editRecHotkey')} onclick={editHotkey}>
-              {labelFor(hotkeys.record)}
+              {hotkeys.record ? labelFor(hotkeys.record) : t('settings.hk.notBound')}
             </button>
           </span>
         </div>

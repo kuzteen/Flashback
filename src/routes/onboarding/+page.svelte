@@ -545,7 +545,7 @@
 </main>
 
 {#snippet SummaryRow(label: string, value: string, keys = false)}
-  <div class="summary-row"><span>{label}</span><strong>{#if keys}<ShortcutKeys tokens={value.split('+')} />{:else}{value}{/if}</strong></div>
+  <div class="summary-row"><span>{label}</span><strong>{#if keys && value}<ShortcutKeys tokens={value.split('+')} />{:else if keys}{t('settings.hk.notBound')}{:else}{value}{/if}</strong></div>
 {/snippet}
 
 {#if flow.skipDialog}

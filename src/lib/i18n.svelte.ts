@@ -224,7 +224,7 @@ const en: Record<string, string> = {
   'settings.discordRpc.desc':
     'Shows on your Discord profile that you use Flashback, with the detected game.',
   'settings.shortcuts.hint':
-    'Tap a shortcut and press the new combination: it saves when you release the keys. <strong>ESC</strong> cancels.',
+    'Tap a shortcut and press the new combination: it saves when you release the keys. <strong>ESC</strong> leaves it unbound.',
   'settings.hk.saveReplay': 'Save replay',
   'settings.hk.record': 'Record / stop',
   'settings.hk.open': 'Show / hide Flashback',
@@ -233,6 +233,7 @@ const en: Record<string, string> = {
   'settings.hk.takenBy': 'Already used by “{name}”',
   'settings.hk.inUse': 'In use by another app, pick another combination',
   'settings.hk.pressKey': 'Press a key…',
+  'settings.hk.notBound': 'Not bound',
 
   // Calidad de captura
   'quality.low': 'Low',
@@ -759,7 +760,7 @@ const es: Record<string, string> = {
   'settings.discordRpc.desc':
     'Muestra en tu perfil de Discord que usas Flashback, con el juego detectado.',
   'settings.shortcuts.hint':
-    'Toca un atajo y pulsa la nueva combinación: se guarda al soltar las teclas. <strong>ESC</strong> cancela.',
+    'Toca un atajo y pulsa la nueva combinación: se guarda al soltar las teclas. <strong>ESC</strong> lo deja sin asignar.',
   'settings.hk.saveReplay': 'Guardar replay',
   'settings.hk.record': 'Grabar / detener',
   'settings.hk.open': 'Mostrar / ocultar Flashback',
@@ -768,6 +769,7 @@ const es: Record<string, string> = {
   'settings.hk.takenBy': 'Ya lo usa «{name}»',
   'settings.hk.inUse': 'En uso por otra app: elige otra combinación',
   'settings.hk.pressKey': 'Pulsa una tecla…',
+  'settings.hk.notBound': 'Sin asignar',
 
   'quality.low': 'Bajo',
   'quality.normal': 'Medio',
