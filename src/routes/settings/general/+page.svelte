@@ -191,7 +191,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11.5px;
+    font-size: var(--fs-12);
     color: var(--text-1);
   }
   .file.none {
@@ -199,7 +199,7 @@
   }
   .err {
     margin-bottom: 4px;
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--rec-text);
   }
 </style>

@@ -143,7 +143,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    font-size: 12px;
+    font-size: var(--fs-12);
     letter-spacing: 0.03em;
     color: var(--text-2);
     white-space: nowrap;

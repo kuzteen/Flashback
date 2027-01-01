@@ -229,7 +229,7 @@
     padding: 18px 20px 16px;
     background: var(--bg-1);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-md);
+    border-radius: var(--r-lg);
     box-shadow: var(--shadow-dialog);
   }
   /* El contenedor solo recibe el foco para capturar el teclado, no es un control: sin anillo. */
@@ -264,7 +264,7 @@
   /* Encabezado de cada bloque del diálogo (tamaño y arrastre): mismo estilo para los dos. */
   .section {
     margin-bottom: 8px;
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     text-align: center;
     color: var(--text-2);
   }
@@ -277,7 +277,7 @@
   }
   .size {
     height: 36px;
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     color: var(--text-1);
     border: 1px solid var(--line);
     border-radius: var(--r-sm);
@@ -291,7 +291,7 @@
   .size.on {
     color: var(--on-accent);
     border-color: transparent;
-    font-weight: 560;
+    font-weight: 500;
   }
   .sizes > :global(.slide-pill) {
     background: var(--accent);
@@ -324,7 +324,7 @@
     text-align: center;
   }
   .pitch-sub {
-    font-size: 12px;
+    font-size: var(--fs-12);
     line-height: 1.35;
     color: var(--text-2);
   }
@@ -378,7 +378,7 @@
     right: 8px;
     z-index: 2;
     padding: 4px 9px;
-    font-size: 11.5px;
+    font-size: var(--fs-12);
     color: var(--text-0);
     background: rgba(0, 0, 0, 0.62);
     border-radius: 999px;
@@ -417,12 +417,12 @@
     }
   }
   .veil-title {
-    font-size: 15px;
+    font-size: var(--fs-14);
     font-weight: 600;
     color: var(--text-0);
   }
   .veil-sub {
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--text-1);
   }
   .track {
@@ -441,7 +441,7 @@
   .cancel {
     margin-top: 10px;
     padding: 6px 14px;
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--text-1);
     background: rgba(0, 0, 0, 0.45);
     border: 1px solid var(--line-strong);
@@ -463,7 +463,7 @@
     height: 36px;
     margin-top: 14px;
     padding: 0 14px 0 12px;
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     font-weight: 500;
     color: var(--text-1);
     background: var(--bg-0);
@@ -541,7 +541,7 @@
   }
   .error {
     margin-top: 12px;
-    font-size: 12px;
+    font-size: var(--fs-12);
     line-height: 1.4;
     color: var(--rec-text);
   }

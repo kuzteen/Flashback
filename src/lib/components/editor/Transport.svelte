@@ -75,7 +75,7 @@
   /* Mismo recorte que la duración de las tarjetas: los dígitos no tienen descendente y el hueco
      que la fuente les reserva los dejaba por encima del centro de la barra. */
   .time {
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     line-height: 1;
     text-box: trim-both cap alphabetic;
     color: var(--text-2);

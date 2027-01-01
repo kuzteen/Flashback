@@ -398,7 +398,7 @@
     left: 50%;
     transform: translateX(-50%);
     padding: 7px 12px;
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--text-1);
     background: var(--bg-2);
     border: 1px solid var(--line);

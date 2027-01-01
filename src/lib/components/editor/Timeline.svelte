@@ -311,7 +311,7 @@
     position: absolute;
     left: 5px;
     bottom: 9px;
-    font-size: 10.5px;
+    font-size: var(--fs-11);
     color: var(--text-3);
     white-space: nowrap;
     pointer-events: none;

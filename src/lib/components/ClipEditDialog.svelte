@@ -279,10 +279,10 @@ async function save(cover: CoverChange) {
     align-items: center;
     gap: 10px;
     padding: 7px 8px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     text-align: left;
     color: var(--text-1);
-    border-radius: 6px;
+    border-radius: var(--r-sm);
   }
   .result:hover,
   .result.active {
@@ -304,7 +304,7 @@ async function save(cover: CoverChange) {
     top: 0;
     transform: translateY(-50%);
     padding: 0 4px;
-    font-size: 11px;
+    font-size: var(--fs-11);
     font-weight: 600;
     line-height: 1.2;
     color: var(--text-2);
@@ -319,7 +319,7 @@ async function save(cover: CoverChange) {
     display: block;
     margin-top: 5px;
     padding-left: 2px;
-    font-size: 11.5px;
+    font-size: var(--fs-12);
     line-height: 1.35;
     color: var(--rec-text);
   }

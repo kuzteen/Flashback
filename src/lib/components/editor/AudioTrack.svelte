@@ -254,7 +254,7 @@
   }
   .name {
     min-width: 0;
-    font-size: 11px;
+    font-size: var(--fs-11);
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--text-2);
@@ -264,7 +264,7 @@
   }
   .pct {
     justify-self: center;
-    font-size: 10.5px;
+    font-size: var(--fs-11);
     line-height: 1;
     color: var(--text-3);
     transition: color 0.12s ease;
@@ -342,7 +342,7 @@
     left: 12px;
     top: 50%;
     transform: translateY(-50%);
-    font-size: 11px;
+    font-size: var(--fs-11);
     color: var(--text-3);
   }
   .skeleton,

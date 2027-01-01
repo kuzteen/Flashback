@@ -213,7 +213,7 @@
     width: 100%;
     height: 34px;
     padding: 0 10px 0 12px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-0);
     background: var(--bg-0);
     border: 1px solid var(--line);
@@ -254,7 +254,7 @@
     padding: 5px;
     background: var(--surface);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     box-shadow: var(--shadow-pop);
     z-index: 70;
   }
@@ -263,10 +263,10 @@
     align-items: center;
     gap: 8px;
     padding: 7px 8px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     text-align: left;
     color: var(--text-1);
-    border-radius: 6px;
+    border-radius: var(--r-sm);
     transition: background 0.13s ease, color 0.13s ease;
   }
   .dd-item:hover {
@@ -274,11 +274,11 @@
   }
   .dd-menu > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: 6px;
+    border-radius: var(--r-sm);
   }
   .dd-tag {
     flex-shrink: 0;
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--text-3);
   }
   .dd-sep {
@@ -310,7 +310,7 @@
   }
   .ini {
     display: block;
-    font-size: 13px;
+    font-size: var(--fs-13);
     font-weight: 600;
     line-height: 1;
     text-box: trim-both cap alphabetic;
@@ -330,7 +330,7 @@
   }
   .dd-empty {
     padding: 7px 8px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-3);
   }
 

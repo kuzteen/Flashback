@@ -191,13 +191,13 @@
     min-width: 0;
   }
   .title {
-    font-size: 13.5px;
+    font-size: var(--fs-13);
     font-weight: 600;
     color: var(--text-0);
   }
   .sub {
     overflow: hidden;
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     color: var(--text-2);
     white-space: nowrap;
     text-overflow: ellipsis;
@@ -209,8 +209,8 @@
   }
   .pct {
     min-width: 4ch;
-    font-size: 13px;
-    font-weight: 560;
+    font-size: var(--fs-13);
+    font-weight: 500;
     font-variant-numeric: tabular-nums;
     text-align: right;
     color: var(--text-1);
@@ -218,7 +218,7 @@
   .act {
     height: 30px;
     padding: 0 12px;
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     font-weight: 600;
     color: var(--on-bright);
     background: var(--bright);

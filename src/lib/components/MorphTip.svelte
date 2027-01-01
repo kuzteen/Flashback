@@ -170,7 +170,7 @@
     align-items: center;
     padding: 8px 13px;
     font-family: var(--font-ui);
-    font-size: 13.5px;
+    font-size: var(--fs-13);
     font-weight: 500;
     line-height: 1.3;
     letter-spacing: 0;

@@ -183,17 +183,17 @@
   }
   .ctx button {
     padding: 8px 10px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     text-align: left;
     color: var(--text-1);
-    border-radius: 6px;
+    border-radius: var(--r-sm);
   }
   .ctx button:hover {
     color: var(--text-0);
   }
   .ctx > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: 6px;
+    border-radius: var(--r-sm);
   }
   .ctx > :global(.slide-pill[data-tone='danger']) {
     background: color-mix(in srgb, var(--rec) 12%, transparent);

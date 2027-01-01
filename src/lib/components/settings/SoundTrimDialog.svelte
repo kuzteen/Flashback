@@ -250,7 +250,7 @@
     padding: 20px 22px 18px;
     background: var(--bg-1);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-md);
+    border-radius: var(--r-lg);
     box-shadow: var(--shadow-dialog);
     text-align: center;
     animation: dlg-in 0.16s ease-out;
@@ -279,7 +279,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11.5px;
+    font-size: var(--fs-12);
     color: var(--text-2);
   }
 
@@ -379,7 +379,7 @@
     gap: 6px;
     height: 28px;
     padding: 0 10px 0 8px;
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     color: var(--text-1);
     border-radius: var(--r-sm);
     transition: color 0.14s ease, background 0.14s ease;
@@ -393,18 +393,18 @@
     text-box: trim-both cap alphabetic;
   }
   .range {
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     color: var(--text-0);
   }
   .total {
     justify-self: end;
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--text-3);
   }
 
   .hint {
     margin-top: 12px;
-    font-size: 12px;
+    font-size: var(--fs-12);
     line-height: 1.4;
     color: var(--text-2);
   }
@@ -423,7 +423,7 @@
     min-width: 128px;
     height: 36px;
     padding: 0 14px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-1);
     background: var(--bg-0);
     border: 1px solid var(--line);

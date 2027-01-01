@@ -531,7 +531,7 @@
   .card {
     position: relative;
     background: var(--surface);
-    border-radius: 4px;
+    border-radius: var(--r-md);
     box-shadow: 0 0 0 2px var(--ring);
     transition: box-shadow 0.15s ease;
   }
@@ -551,7 +551,7 @@
     position: relative;
     aspect-ratio: 16 / 9;
     overflow: hidden;
-    border-radius: 4px 4px 0 0;
+    border-radius: var(--r-md) var(--r-md) 0 0;
     background: #000;
   }
   .watermark {
@@ -609,7 +609,7 @@
     gap: 6px;
     height: 24px;
     padding: 0 9px;
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--text-0);
     background: rgba(27, 30, 38, 0.6);
     backdrop-filter: blur(6px);
@@ -636,7 +636,7 @@
     height: 26px;
     display: grid;
     place-items: center;
-    border-radius: 7px;
+    border-radius: var(--r-sm);
     color: transparent;
     background: rgba(4, 8, 14, 0.55);
     backdrop-filter: blur(6px);
@@ -655,7 +655,7 @@
     align-items: center;
     gap: 5px;
     padding: 0 9px 0 7px;
-    font-size: 10px;
+    font-size: var(--fs-11);
     font-weight: 600;
     letter-spacing: 0.06em;
     text-transform: uppercase;
@@ -685,7 +685,7 @@
     align-items: center;
     gap: 5px;
     padding: 0 9px 0 7px;
-    font-size: 11.5px;
+    font-size: var(--fs-12);
     white-space: nowrap;
     color: var(--text-0);
     background: rgba(27, 30, 38, 0.6);
@@ -818,7 +818,7 @@
     align-self: end;
     padding-bottom: 6px;
     line-height: 1;
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--text-2);
     min-width: 0;
   }
@@ -835,8 +835,8 @@
   }
   .title {
     font-family: var(--font-display);
-    font-size: 16px;
-    font-weight: 560;
+    font-size: var(--fs-16);
+    font-weight: 500;
     line-height: 1.2;
     color: var(--text-0);
     white-space: nowrap;
@@ -892,10 +892,10 @@
     gap: 11px;
     width: 100%;
     padding: 9px 10px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-1);
     text-align: left;
-    border-radius: 6px;
+    border-radius: var(--r-sm);
     transition: background 0.12s ease, color 0.12s ease;
   }
   /* El menú crece con el texto más largo del idioma activo en vez de partirlo en dos líneas.
@@ -914,7 +914,7 @@
   }
   .menu > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: 6px;
+    border-radius: var(--r-sm);
   }
   .menu > :global(.slide-pill[data-tone='danger']) {
     background: color-mix(in srgb, var(--rec) 12%, transparent);
@@ -972,7 +972,7 @@
     align-items: center;
     height: 11px;
     gap: 6px;
-    font-size: 11px;
+    font-size: var(--fs-11);
     letter-spacing: 0.06em;
     text-transform: uppercase;
     line-height: 1;
@@ -1007,7 +1007,7 @@
     height: 18px;
     gap: 4px;
     padding: 0 6px;
-    font-size: 10.5px;
+    font-size: var(--fs-11);
     backdrop-filter: none;
     background: rgba(0, 0, 0, 0.7);
   }
@@ -1016,7 +1016,7 @@
     left: 12px;
     width: 22px;
     height: 22px;
-    border-radius: 6px;
+    border-radius: var(--r-sm);
   }
   .compact .meta {
     flex: 1;
@@ -1028,13 +1028,13 @@
   }
   .compact .src {
     padding-bottom: 5px;
-    font-size: 11.5px;
+    font-size: var(--fs-12);
   }
   .compact .title {
-    font-size: 14.5px;
+    font-size: var(--fs-14);
   }
   .compact .when {
-    font-size: 10.5px;
+    font-size: var(--fs-11);
   }
   .compact .act {
     width: 34px;

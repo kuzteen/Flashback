@@ -156,7 +156,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: 11.5px;
+    font-size: var(--fs-12);
     color: var(--text-1);
   }
 
@@ -172,7 +172,7 @@
   }
 
   .total {
-    font-size: 15px;
+    font-size: var(--fs-14);
     font-weight: 600;
     color: var(--text-0);
   }
@@ -212,7 +212,7 @@
     align-items: center;
     gap: 10px;
     padding: 5px 0;
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     color: var(--text-2);
     transition: opacity 0.15s ease;
   }

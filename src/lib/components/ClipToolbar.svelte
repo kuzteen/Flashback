@@ -152,7 +152,7 @@
     background: none;
     border: none;
     outline: none;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-0);
   }
   .search input::placeholder {
@@ -164,7 +164,7 @@
     gap: 7px;
     height: 36px;
     padding: 0 12px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-1);
     background: var(--surface);
     border: 1px solid var(--line);
@@ -199,17 +199,17 @@
     padding: 5px;
     background: var(--surface);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     box-shadow: var(--shadow-pop);
     z-index: 70;
   }
   .sort-item {
     padding: 7px 10px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     text-align: left;
     white-space: nowrap;
     color: var(--text-1);
-    border-radius: 6px;
+    border-radius: var(--r-sm);
     transition: background 0.13s ease, color 0.13s ease;
   }
   .sort-item:hover {
@@ -217,11 +217,11 @@
   }
   .sort-menu > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: 6px;
+    border-radius: var(--r-sm);
   }
   .sort-item.on {
     color: var(--text-0);
-    font-weight: 560;
+    font-weight: 500;
   }
   .view {
     display: flex;
@@ -238,7 +238,7 @@
     display: grid;
     place-items: center;
     color: var(--text-3);
-    border-radius: 4px;
+    border-radius: var(--r-sm);
     transition: color 0.14s ease, background 0.14s ease;
   }
   .view button:hover {
@@ -249,6 +249,6 @@
   }
   .view > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: 4px;
+    border-radius: var(--r-sm);
   }
 </style>

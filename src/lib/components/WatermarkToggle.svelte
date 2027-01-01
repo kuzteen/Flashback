@@ -135,7 +135,7 @@
     padding: 8px;
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   }
   .wm-pop-inner::after {
@@ -151,7 +151,7 @@
     position: relative;
     width: 44px;
     height: 26px;
-    border-radius: 4px;
+    border-radius: var(--r-sm);
     background: var(--bg-3);
     border: 1px solid var(--line);
     transition: border-color 0.14s ease, background 0.14s ease;

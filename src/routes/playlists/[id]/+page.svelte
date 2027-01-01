@@ -364,7 +364,7 @@
     display: grid;
     place-items: center;
     overflow: hidden;
-    border-radius: 12px;
+    border-radius: var(--r-md);
     color: var(--text-3);
     background: var(--bg-2);
   }
@@ -400,7 +400,7 @@
      guardadas con el límite anterior traen descripciones más largas. */
   .desc {
     max-width: 70ch;
-    font-size: 13.5px;
+    font-size: var(--fs-13);
     line-height: 1.45;
     color: var(--text-2);
     display: -webkit-box;
@@ -410,15 +410,15 @@
     overflow: hidden;
   }
   h1 {
-    font-size: 30px;
-    font-weight: 700;
+    font-size: var(--fs-32);
+    font-weight: 600;
     letter-spacing: -0.02em;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .sub {
-    font-size: 11px;
+    font-size: var(--fs-11);
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--text-2);
@@ -445,11 +445,11 @@
     mask: url('/flashback-mono.svg') center / contain no-repeat;
   }
   .empty p {
-    font-size: 14px;
+    font-size: var(--fs-14);
     color: var(--text-2);
   }
   .empty .hint {
-    font-size: 11.5px;
+    font-size: var(--fs-12);
     color: var(--text-3);
   }
 
@@ -474,7 +474,7 @@
     height: 22px;
     display: grid;
     place-items: center;
-    border-radius: 6px;
+    border-radius: var(--r-sm);
     color: var(--text-2);
     border: 1px solid var(--line-strong);
     transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
@@ -489,7 +489,7 @@
     border-color: var(--bright);
   }
   .selcount {
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     color: var(--text-1);
     margin-right: 4px;
   }
@@ -498,9 +498,9 @@
     align-items: center;
     gap: 7px;
     padding: 7px 12px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-1);
-    border-radius: 8px;
+    border-radius: var(--r-sm);
     transition: background 0.12s ease, color 0.12s ease;
   }
   .selbtn:hover {
@@ -508,7 +508,7 @@
   }
   .selbar > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: 8px;
+    border-radius: var(--r-sm);
   }
   .selbar > :global(.slide-pill[data-tone='danger']) {
     background: color-mix(in srgb, var(--rec) 12%, transparent);

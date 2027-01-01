@@ -59,7 +59,7 @@
     padding: 20px 22px 18px;
     background: var(--bg-1);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-md);
+    border-radius: var(--r-lg);
     box-shadow: var(--shadow-dialog);
     text-align: center;
     animation: confirm-in 0.16s ease-out;
@@ -82,14 +82,14 @@
 
   .message {
     margin-top: 12px;
-    font-size: 13.5px;
+    font-size: var(--fs-13);
     line-height: 1.45;
     color: var(--text-1);
     overflow-wrap: anywhere;
   }
   .hint {
     margin-top: 6px;
-    font-size: 12px;
+    font-size: var(--fs-12);
     line-height: 1.4;
     color: var(--text-2);
   }
@@ -103,7 +103,7 @@
   .btn {
     min-width: 116px;
     padding: 8px 14px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-1);
     background: var(--bg-0);
     border: 1px solid var(--line);

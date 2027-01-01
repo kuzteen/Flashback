@@ -141,8 +141,8 @@
     margin-bottom: 26px;
   }
   h1 {
-    font-size: 22px;
-    font-weight: 650;
+    font-size: var(--fs-22);
+    font-weight: 600;
     letter-spacing: -0.01em;
   }
 
@@ -184,7 +184,7 @@
     gap: 12px;
     height: 44px;
     padding: 0 14px;
-    font-size: 15px;
+    font-size: var(--fs-14);
     font-weight: 500;
     color: var(--text-2);
     border-radius: var(--r-sm);
@@ -228,7 +228,7 @@
     align-items: center;
     min-height: 36px;
     padding: 6px 12px 6px 23px;
-    font-size: 14px;
+    font-size: var(--fs-14);
     color: var(--text-2);
     transition: color 0.15s ease;
   }
@@ -263,7 +263,7 @@
     flex-shrink: 0;
     height: 36px;
     padding: 0 15px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-1);
     background: var(--bg-2);
     border: 1px solid var(--line-strong);

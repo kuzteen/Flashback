@@ -379,7 +379,7 @@
     padding: 20px 22px 18px;
     background: var(--bg-1);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-md);
+    border-radius: var(--r-lg);
     box-shadow: var(--shadow-dialog);
     animation: dlg-in 0.16s ease-out;
   }
@@ -505,10 +505,10 @@
     gap: 11px;
     width: 100%;
     padding: 9px 10px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-1);
     text-align: left;
-    border-radius: 6px;
+    border-radius: var(--r-sm);
     transition: background 0.12s ease, color 0.12s ease;
   }
   .cover-menu button :global(svg) {
@@ -591,7 +591,7 @@
     cursor: grabbing;
   }
   .crop-hint {
-    font-size: 10.5px;
+    font-size: var(--fs-11);
     letter-spacing: 0.04em;
     color: var(--text-3);
   }
@@ -614,7 +614,7 @@
     width: 100%;
     padding: 0 12px;
     font-family: inherit;
-    font-size: 13.5px;
+    font-size: var(--fs-13);
     color: var(--text-0);
     background: var(--bg-0);
     border: 1px solid var(--line);
@@ -651,7 +651,7 @@
     left: 9px;
     padding: 0 4px;
     transform: translateY(-50%);
-    font-size: 11px;
+    font-size: var(--fs-11);
     font-weight: 600;
     line-height: 1.2;
     color: var(--text-1);
@@ -679,7 +679,7 @@
     min-width: 128px;
     height: 36px;
     padding: 0 14px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-1);
     background: var(--bg-0);
     border: 1px solid var(--line);

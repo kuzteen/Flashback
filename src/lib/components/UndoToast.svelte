@@ -111,7 +111,7 @@
   }
   .title {
     overflow: hidden;
-    font-size: 13.5px;
+    font-size: var(--fs-13);
     font-weight: 600;
     color: var(--text-0);
     white-space: nowrap;
@@ -125,7 +125,7 @@
   .act {
     height: 30px;
     padding: 0 12px;
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     font-weight: 600;
     color: var(--on-bright);
     background: var(--bright);

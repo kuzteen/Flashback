@@ -134,7 +134,7 @@
     place-items: center;
     width: 48px;
     height: 48px;
-    font-size: 15px;
+    font-size: var(--fs-14);
     font-weight: 600;
     color: var(--text-2);
     border-radius: 10px;
@@ -167,7 +167,7 @@
     display: block;
     height: 1.25em;
     overflow: hidden;
-    font-size: 14px;
+    font-size: var(--fs-14);
     line-height: 1.25;
   }
   .game-sub > span {

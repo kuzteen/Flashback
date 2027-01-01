@@ -344,7 +344,7 @@
     background: var(--base);
     color: var(--text-1);
     font-family: var(--font-ui);
-    font-size: 14px;
+    font-size: var(--fs-14);
     line-height: normal;
   }
   .body::-webkit-scrollbar {
@@ -358,7 +358,7 @@
   .reset {
     color: var(--text-1);
     font: inherit;
-    font-size: 14px;
+    font-size: var(--fs-14);
     transition: color 160ms ease;
   }
   .reset:disabled {
@@ -369,7 +369,7 @@
   .title {
     flex: 1;
     text-align: right;
-    font-size: 14px;
+    font-size: var(--fs-14);
     color: var(--text-2);
     font-weight: 600;
     letter-spacing: 1px;
@@ -388,7 +388,7 @@
   .label {
     display: flex;
     justify-content: space-between;
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--text-2);
     font-weight: 600;
     letter-spacing: 1px;
@@ -410,7 +410,7 @@
     color: var(--text-2);
     background: var(--surface);
     border: 1px solid transparent;
-    border-radius: 5px;
+    border-radius: var(--r-md);
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
   .tile:hover {
@@ -438,7 +438,7 @@
     height: 32px;
   }
   .name {
-    font-size: 13px;
+    font-size: var(--fs-13);
   }
   .sizes {
     display: flex;
@@ -453,11 +453,11 @@
     gap: 8px;
     padding: 0 12px;
     font: inherit;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-2);
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 5px;
+    border-radius: var(--r-sm);
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
   .sizes button:hover {
@@ -471,7 +471,7 @@
   }
   .badge {
     padding: 2px 6px;
-    font-size: 11px;
+    font-size: var(--fs-11);
     color: var(--text-2);
     background: var(--bg-1);
     border-radius: 4px;
@@ -490,11 +490,11 @@
   .seg button {
     height: 40px;
     font: inherit;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-2);
     background: var(--surface);
     border: 1px solid transparent;
-    border-radius: 5px;
+    border-radius: var(--r-sm);
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
   .seg button:hover {
@@ -569,7 +569,7 @@
   }
   .note {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--fs-12);
     line-height: 1.45;
     color: var(--text-3);
   }

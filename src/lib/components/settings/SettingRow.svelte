@@ -51,7 +51,7 @@
   }
   .sub h3 {
     margin-bottom: 0;
-    font-size: 15px;
+    font-size: var(--fs-14);
     font-weight: 500;
     color: var(--text-1);
   }
@@ -73,12 +73,12 @@
     transition: opacity 0.15s ease;
   }
   h3 {
-    font-size: 16px;
-    font-weight: 560;
+    font-size: var(--fs-16);
+    font-weight: 500;
     margin-bottom: 4px;
   }
   p {
-    font-size: 14px;
+    font-size: var(--fs-14);
     color: var(--text-2);
   }
   .control {

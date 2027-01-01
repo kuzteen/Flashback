@@ -133,7 +133,7 @@
     gap: 7px;
     height: 36px;
     padding: 0 10px 0 12px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-1);
     background: var(--surface);
     border: 1px solid var(--line);
@@ -172,7 +172,7 @@
     padding: 5px;
     background: var(--surface);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     box-shadow: var(--shadow-pop);
     z-index: 70;
   }
@@ -181,10 +181,10 @@
     align-items: center;
     gap: 5px;
     padding: 7px 8px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     text-align: left;
     color: var(--text-1);
-    border-radius: 6px;
+    border-radius: var(--r-sm);
     transition: background 0.13s ease, color 0.13s ease;
   }
   .item:hover {
@@ -192,7 +192,7 @@
   }
   .menu > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: 6px;
+    border-radius: var(--r-sm);
   }
   .item.on {
     color: var(--text-0);
@@ -219,7 +219,7 @@
   }
   /* Recorte a la altura de la mayúscula para que las iniciales queden en el centro óptico. */
   .ini {
-    font-size: 10px;
+    font-size: var(--fs-11);
     font-weight: 600;
     line-height: 1;
     text-box: trim-both cap alphabetic;
@@ -242,7 +242,7 @@
   }
   .sep {
     padding: 6px 8px 4px;
-    font-size: 10.5px;
+    font-size: var(--fs-11);
     letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--text-3);

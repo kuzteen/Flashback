@@ -319,7 +319,7 @@
     background: var(--base);
     color: var(--text-1);
     font-family: var(--font-ui);
-    font-size: 14px;
+    font-size: var(--fs-14);
     line-height: normal;
   }
   .body::-webkit-scrollbar {
@@ -332,7 +332,7 @@
   }
   .title {
     flex: 1;
-    font-size: 14px;
+    font-size: var(--fs-14);
     color: var(--text-2);
     font-weight: 600;
     letter-spacing: 1px;
@@ -341,7 +341,7 @@
   .reset {
     color: var(--text-1);
     font: inherit;
-    font-size: 14px;
+    font-size: var(--fs-14);
     transition: color 160ms ease;
   }
   .reset:disabled {
@@ -438,11 +438,11 @@
   .act {
     flex: 1;
     height: 40px;
-    border-radius: 5px;
+    border-radius: var(--r-sm);
     background: transparent;
     border: 1px solid var(--bg-3);
     font: inherit;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-1);
   }
   .act:hover:not(:disabled) {

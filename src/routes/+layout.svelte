@@ -922,7 +922,7 @@
     -webkit-mask-image: linear-gradient(to right, transparent 0, #000 6px, #000 calc(100% - 6px), transparent 100%);
   }
   .cap-label {
-    font-size: 12px;
+    font-size: var(--fs-12);
     line-height: 1;
     color: var(--text-1);
   }
@@ -930,7 +930,7 @@
     display: flex;
     align-items: center;
     gap: 5px;
-    font-size: 16px;
+    font-size: var(--fs-16);
     font-weight: 600;
     line-height: 1.2;
     color: var(--text-0);
@@ -1010,7 +1010,7 @@
     align-items: center;
     gap: 11px;
     padding: 9px 10px;
-    border-radius: 7px;
+    border-radius: var(--r-sm);
     color: var(--text-1);
     text-align: left;
     transition: background 0.12s ease, color 0.12s ease;
@@ -1020,7 +1020,7 @@
   }
   .cap-menu > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: 7px;
+    border-radius: var(--r-sm);
   }
   .cap-opt.on {
     color: var(--text-0);
@@ -1046,10 +1046,10 @@
     flex-direction: column;
     gap: 7px;
     padding: 3px 3px 2px;
-    border-radius: 8px;
+    border-radius: var(--r-md);
   }
   .screen-name {
-    font-size: 11.5px;
+    font-size: var(--fs-12);
     line-height: 1;
     text-align: center;
     color: var(--text-2);
@@ -1065,7 +1065,7 @@
     place-items: center;
     width: 100%;
     aspect-ratio: 16 / 9;
-    border-radius: 6px;
+    border-radius: var(--r-md);
     background-color: var(--bg-3);
     background-size: cover;
     background-position: center;
@@ -1083,7 +1083,7 @@
     z-index: 1;
     background: none;
     border: 2px solid var(--bright);
-    border-radius: 6px;
+    border-radius: var(--r-md);
   }
   .screen-check {
     position: absolute;
@@ -1106,14 +1106,14 @@
     gap: 2px;
   }
   .opt-title {
-    font-size: 13px;
+    font-size: var(--fs-13);
     line-height: 1.1;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .opt-sub {
-    font-size: 11px;
+    font-size: var(--fs-11);
     line-height: 1;
     color: var(--text-3);
   }
@@ -1131,7 +1131,7 @@
   .cap-group {
     padding: 2px 10px 4px;
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--fs-11);
     letter-spacing: 0.08em;
     text-transform: uppercase;
     text-align: center;
@@ -1146,8 +1146,8 @@
     height: 15px;
     margin-left: 7px;
     border-radius: 999px;
-    font-size: 10px;
-    font-weight: 700;
+    font-size: var(--fs-11);
+    font-weight: 600;
     color: var(--text-2);
     background: var(--bg-3);
     cursor: help;
@@ -1164,13 +1164,13 @@
     transform: translateX(-50%);
     width: 214px;
     padding: 8px 10px;
-    font-size: 11.5px;
+    font-size: var(--fs-12);
     font-weight: 400;
     line-height: 1.35;
     color: var(--text-1);
     background: var(--bg-0);
     border: 1px solid var(--line-strong);
-    border-radius: 8px;
+    border-radius: var(--r-md);
     box-shadow: var(--shadow-float);
     opacity: 0;
     visibility: hidden;
@@ -1195,7 +1195,7 @@
     align-items: center;
     gap: 5px;
     padding: 6px 10px;
-    font-size: 11.5px;
+    font-size: var(--fs-12);
     color: var(--text-1);
     background: var(--field);
     border: 1px solid var(--line);
@@ -1205,7 +1205,7 @@
   .pill.combo {
     gap: 0;
     padding: 0;
-    font-size: 13.5px;
+    font-size: var(--fs-13);
   }
   .pill.combo .seg {
     display: inline-flex;
@@ -1240,7 +1240,7 @@
     align-items: center;
     gap: 12px;
     padding: 10px 18px;
-    font-size: 13.5px;
+    font-size: var(--fs-13);
     color: var(--text-1);
     background: var(--field);
     border: 1px solid var(--line);
@@ -1331,8 +1331,8 @@
     gap: 16px;
   }
   .qtitle {
-    font-size: 14.5px;
-    font-weight: 560;
+    font-size: var(--fs-14);
+    font-weight: 500;
     color: var(--text-0);
   }
   .qest {
@@ -1344,7 +1344,7 @@
     border-top: 1px solid var(--line);
   }
   .qest-label {
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--text-2);
   }
   .qest-right {
@@ -1353,7 +1353,7 @@
     gap: 8px;
   }
   .qest-val {
-    font-size: 13.5px;
+    font-size: var(--fs-13);
     font-weight: 600;
     color: var(--text-0);
   }
@@ -1380,7 +1380,7 @@
     color: color-mix(in srgb, var(--rec) 45%, transparent);
   }
   .recpill .rec-hotkey {
-    font-size: 11px;
+    font-size: var(--fs-11);
   }
 
   .winctl {
@@ -1439,17 +1439,17 @@
     padding: 22px;
     background: var(--bg-1);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-md);
+    border-radius: var(--r-lg);
     box-shadow: var(--shadow-dialog);
   }
   .upd-ver {
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-1);
   }
   .upd-notes {
     max-height: 160px;
     overflow-y: auto;
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     line-height: 1.4;
     color: var(--text-2);
     white-space: pre-wrap;
@@ -1462,7 +1462,7 @@
   }
   .upd-btn {
     padding: 9px 16px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     border-radius: var(--r-sm);
     cursor: pointer;
     transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
@@ -1480,7 +1480,7 @@
     color: var(--on-accent);
     background: var(--accent);
     border: 1px solid transparent;
-    font-weight: 560;
+    font-weight: 500;
   }
   .upd-btn.primary:hover {
     background: var(--accent-deep);
@@ -1498,7 +1498,7 @@
     transition: width 0.15s ease;
   }
   .upd-status {
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--text-2);
   }
 

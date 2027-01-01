@@ -53,8 +53,16 @@
   --font-display: 'Outfit Variable', var(--font-ui);
 
   --r-sm: 6px;
-  --r-md: 9px;
-  --r-lg: 13px;
+  --r-md: 10px;
+  --r-lg: 14px;
+
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-22: 22px;
+  --fs-32: 32px;
 
   --sidebar-w: 70px;
   --topbar-h: 60px;
@@ -94,7 +102,7 @@ body {
   font-family: var(--font-ui);
   background: var(--base);
   color: var(--text-0);
-  font-size: 15px;
+  font-size: var(--fs-14);
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -148,7 +156,7 @@ a {
    estilo para que se lean igual. */
 .modal-title {
   font-family: var(--font-ui);
-  font-size: 14px;
+  font-size: var(--fs-14);
   font-weight: 600;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -157,7 +165,7 @@ a {
 
 .label {
   font-family: var(--font-mono);
-  font-size: 10.5px;
+  font-size: var(--fs-11);
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--text-2);
