@@ -88,7 +88,7 @@ pub fn shares_original(path: &Path, edit: &ClipEdit, duration_s: f64) -> bool {
 }
 
 pub fn is_identity(edit: &ClipEdit, duration_s: f64) -> bool {
-    if edit.format != crate::reframe::OutputFormat::Horizontal {
+    if !edit.format.is_original() {
         return false;
     }
     if edit.segments.len() != 1 {
@@ -168,6 +168,9 @@ mod tests {
         assert!(!shares_original(Path::new("a.mkv"), &whole, 10.0));
         assert!(!shares_original(Path::new("a.mov"), &whole, 10.0));
         assert!(!shares_original(Path::new("a.mp4"), &edit(0.0, 5_000.0), 10.0));
+        let mut stretched = edit(0.0, 10_000.0);
+        stretched.format = crate::reframe::OutputFormat::Horizontal { width: Some(1920), height: Some(1080) };
+        assert!(!shares_original(Path::new("a.mp4"), &stretched, 10.0));
     }
 
     fn edit(start: f64, end: f64) -> ClipEdit {

@@ -115,7 +115,7 @@ pub use win::{
 // montaje que no recorta, no desactiva nada y no cambia la mezcla no es una edición: se borra la
 // entrada en vez de guardarla, para que la biblioteca no marque como editados clips intactos.
 fn is_noop(edit: &ClipEdit) -> bool {
-    if edit.format != crate::reframe::OutputFormat::Horizontal || !edit.look.is_neutral() {
+    if !edit.format.is_original() || !edit.look.is_neutral() {
         return false;
     }
     if !edit.mixer.untouched() {
@@ -1380,6 +1380,14 @@ mod win {
             let (vw, vh) = crate::reframe::vertical_size(max_height);
             meta.bitrate = crate::reframe::vertical_bitrate(meta.bitrate, meta.width, meta.height, vw, vh);
         }
+        // Estirar cambia el número de píxeles: el bitrate sigue esa cuenta, igual que el vertical.
+        let stretch = edit.format.stretch();
+        let resized = stretch.is_some_and(|(w, h)| w != meta.width || h != meta.height);
+        if resized && bitrate.is_none() {
+            let (sw, sh) = stretch.unwrap();
+            let (ow, oh) = crate::reframe::fit_max_height(sw, sh, max_height);
+            meta.bitrate = crate::reframe::vertical_bitrate(meta.bitrate, meta.width, meta.height, ow, oh);
+        }
         let clip = probe(src)?;
         let probed = started.elapsed();
 
@@ -1398,6 +1406,7 @@ mod win {
         let can_pass = meta.h264
             && watermark.is_none()
             && !vertical
+            && !resized
             && !graded
             && bitrate.is_none()
             && !scaled
@@ -1425,6 +1434,7 @@ mod win {
                 (!meta.h264, "el origen no es H.264"),
                 (watermark.is_some(), "marca de agua"),
                 (vertical, "formato vertical"),
+                (resized, "resolución de salida"),
                 (graded, "ajustes de imagen"),
                 (bitrate.is_some(), "bitrate objetivo"),
                 (scaled, "reescalado"),
@@ -1442,6 +1452,9 @@ mod win {
         // para los ajustes de imagen: los dos se componen con Direct2D.
         if vertical && gpu.is_none() {
             return Err("El formato vertical necesita una GPU compatible con DirectX 11".into());
+        }
+        if resized && gpu.is_none() {
+            return Err("Estirar el clip a otra resolución necesita una GPU compatible con DirectX 11".into());
         }
         if graded && gpu.is_none() {
             return Err("Los ajustes de imagen necesitan una GPU compatible con DirectX 11".into());
@@ -1636,15 +1649,17 @@ mod win {
         // lector. Si rechaza el tamaño pedido se reintenta con el nativo en vez de fallar.
         let vertical = match edit.format {
             crate::reframe::OutputFormat::Vertical { fill, zoom } => Some(crate::reframe::zoom_of(fill, zoom)),
-            crate::reframe::OutputFormat::Horizontal => None,
+            crate::reframe::OutputFormat::Horizontal { .. } => None,
         };
+        let stretch = edit.format.stretch();
+        let resized = stretch.is_some_and(|(w, h)| w != meta.width || h != meta.height);
         let look = edit.look.clamped();
         let graded = !look.is_neutral();
         let frame_dur = (10_000_000 / meta.fps.max(1) as i64).max(1);
-        // En vertical el origen se decodifica a tamaño nativo: el recorte amplía una ventana y
-        // reescalar antes solo perdería detalle. El preset se aplica al tamaño de salida.
+        // En vertical y al estirar, el origen se decodifica a tamaño nativo: reescalar antes solo
+        // perdería detalle. El tamaño pedido se aplica al componer la salida.
         let (req_w, req_h) = match max_height {
-            Some(mh) if mh < meta.height && vertical.is_none() => {
+            Some(mh) if mh < meta.height && vertical.is_none() && !resized => {
                 let w = (meta.width as u64 * mh as u64 / meta.height.max(1) as u64) as u32;
                 ((w + 1) & !1, (mh + 1) & !1)
             }
@@ -1654,7 +1669,7 @@ mod win {
             &v_reader,
             v_idx,
             gpu.is_some(),
-            watermark.is_some() || vertical.is_some() || graded,
+            watermark.is_some() || vertical.is_some() || graded || resized,
             req_w,
             req_h,
             meta.width,
@@ -1667,10 +1682,14 @@ mod win {
             unsafe { v_in.GetUINT64(&MF_MT_FRAME_SIZE) }.unwrap_or(pack2(meta.width, meta.height));
         let out_w = (out_size >> 32) as u32;
         let out_h = (out_size & 0xFFFF_FFFF) as u32;
-        // Sin vertical, el compositor solo hace falta para los ajustes de imagen y deja el tamaño
-        // tal cual (el reescalado de un preset ya lo hizo el lector).
+        // Sin vertical, el compositor hace falta para estirar o para los ajustes de imagen. El
+        // reescalado de un preset, si no hay estirado, ya lo hizo el lector.
         let layout = match vertical {
             Some(zoom) => Some((crate::reframe::win::Layout::Vertical(zoom), crate::reframe::vertical_size(max_height))),
+            None if resized => {
+                let (sw, sh) = stretch.unwrap();
+                Some((crate::reframe::win::Layout::Full, crate::reframe::fit_max_height(sw, sh, max_height)))
+            }
             None if graded => Some((crate::reframe::win::Layout::Full, (out_w, out_h))),
             None => None,
         };
@@ -2470,6 +2489,46 @@ mod win {
             assert!(r.audio > 0, "sin audio");
         }
 
+        // Un 4:3 tiene que salir a 16:9 llenando el fotograma, no con bandas a los lados.
+        #[test]
+        fn a_four_by_three_clip_exports_stretched_to_1080p() {
+            let src = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures/tiny43.mp4");
+            let dst = std::env::temp_dir().join(format!("fb_export_{}_stretch.mp4", std::process::id()));
+            let mut e = edit(&[(0.0, 1000.0)]);
+            e.format = crate::reframe::OutputFormat::Horizontal { width: Some(1920), height: Some(1080) };
+            export_clip(
+                src.to_string_lossy().into_owned(),
+                dst.to_string_lossy().into_owned(),
+                e.clone(),
+                None,
+                None,
+                None,
+                None,
+                |_| {},
+            )
+            .unwrap();
+            let (w, h, _, _) = clip_dims(dst.to_string_lossy().into_owned()).unwrap();
+            assert_eq!((w, h), (1920, 1080));
+            e.look.brightness = 0.1;
+            export_clip(
+                src.to_string_lossy().into_owned(),
+                dst.to_string_lossy().into_owned(),
+                e,
+                None,
+                None,
+                None,
+                None,
+                |_| {},
+            )
+            .unwrap();
+            let (w, h, _, _) = clip_dims(dst.to_string_lossy().into_owned()).unwrap();
+            let read = crate::mp4mux::mf_tests::read(&dst);
+            let _ = std::fs::remove_file(&dst);
+            assert_eq!((w, h), (1920, 1080));
+            assert!(read.video >= 29, "vídeo {} de ~30", read.video);
+            assert!(read.audio > 0, "sin audio");
+        }
+
         #[test]
         fn an_mkv_with_h264_and_aac_exports_with_sound() {
             let r = export_fixture("tiny.mkv");
@@ -2603,7 +2662,7 @@ mod noop_tests {
                 crop_y: None,
             }],
             mixer: MixerState::default(),
-            format: crate::reframe::OutputFormat::Horizontal,
+            format: Default::default(),
             look: crate::look::Look::default(),
         }
     }
@@ -2639,6 +2698,10 @@ mod noop_tests {
         let mut vertical = whole();
         vertical.format = crate::reframe::OutputFormat::Vertical { fill: crate::reframe::Fill::Crop, zoom: None };
         assert!(!is_noop(&vertical));
+
+        let mut stretched = whole();
+        stretched.format = crate::reframe::OutputFormat::Horizontal { width: Some(1920), height: Some(1080) };
+        assert!(!is_noop(&stretched));
 
         let mut graded = whole();
         graded.look.brightness = 0.5;

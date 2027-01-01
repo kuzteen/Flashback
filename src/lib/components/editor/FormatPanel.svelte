@@ -5,10 +5,12 @@
   import { beginGesture, commit, editorState, endGesture, preview } from '$lib/editor-state.svelte';
   import type { OutputFormat } from '$lib/edit-model';
   import { ZOOM_MAX } from '$lib/frame-math';
+  import { OUTPUT_SIZES, isUpscale, sameSize, stretchOf } from '$lib/output-size';
   import { t } from '$lib/i18n.svelte';
   import { ui } from './ui.svelte';
 
   const format = $derived(editorState.edit.format);
+  const stretch = $derived(stretchOf(format));
 
   // Cada cambio de formato es un paso de deshacer; elegir el que ya está no ensucia el historial.
   function set(next: OutputFormat) {
@@ -62,7 +64,7 @@
         role="radio"
         aria-checked={format.kind === 'horizontal'}
         class:on={format.kind === 'horizontal'}
-        onclick={() => set({ kind: 'horizontal' })}
+        onclick={() => set(format.kind === 'horizontal' ? format : { kind: 'horizontal' })}
       >
         <span class="box"><span class="shape h"></span></span>
         <span class="name">{t('ed.fmtOriginal')}</span>
@@ -78,6 +80,34 @@
         <span class="name">9:16</span>
       </button>
     </div>
+
+    {#if format.kind === 'horizontal'}
+      <div class="sizes" role="radiogroup" aria-label={t('ed.outRes')}>
+        <span class="sl">{t('ed.outRes')}</span>
+        <button
+          role="radio"
+          aria-checked={!stretch}
+          class:on={!stretch}
+          onclick={() => set({ kind: 'horizontal' })}
+        >
+          {t('ed.fmtOriginal')}
+        </button>
+        {#each OUTPUT_SIZES as s (s.label)}
+          {@const up = isUpscale(s, editorState.srcW, editorState.srcH)}
+          <button
+            role="radio"
+            aria-checked={sameSize(stretch, s)}
+            class:on={sameSize(stretch, s)}
+            data-tip={up ? t('ed.upscaleHint') : undefined}
+            data-tip-align="end"
+            onclick={() => set({ kind: 'horizontal', width: s.width, height: s.height })}
+          >
+            {up ? `${s.label} · ${t('ed.upscale')}` : s.label}
+          </button>
+        {/each}
+      </div>
+      <p class="note">{t('ed.outResHint')}</p>
+    {/if}
 
     {#if format.kind === 'vertical'}
       <div class="seg" role="radiogroup" aria-label={t('ed.fill')} use:pill={{ key: format.fill }}>
@@ -257,5 +287,41 @@
     font-size: 12px;
     line-height: 1.45;
     color: var(--text-3);
+  }
+  .sizes {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 6px;
+  }
+  .sl {
+    padding: 2px 2px 6px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-2);
+  }
+  .sizes button {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 12.5px;
+    text-align: left;
+    color: var(--text-2);
+    border-radius: 4px;
+  }
+  .sizes button:hover {
+    color: var(--text-0);
+    background: var(--bg-2);
+  }
+  .sizes button.on {
+    color: var(--text-0);
+    background: var(--bg-3);
+  }
+  /* El aviso de ampliación es más largo que el resto de tips del editor. */
+  .sizes button[data-tip]::after {
+    white-space: normal;
+    width: 220px;
+    text-align: left;
   }
 </style>

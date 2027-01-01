@@ -377,7 +377,11 @@ async fn share_prepare(
 
     let (bitrate, max_height) = match target_bytes {
         Some(bytes) => {
-            let (w, h, fps, src_bps) = editor::clip_dims(src.clone())?;
+            let (mut w, mut h, fps, src_bps) = editor::clip_dims(src.clone())?;
+            if let Some((ow, oh)) = edit.format.stretch() {
+                w = ow;
+                h = oh;
+            }
             // El presupuesto se reparte sobre lo que realmente se conserva, no sobre el clip entero:
             // si hay cortes, el material a codificar es más corto y le toca más bitrate.
             let kept: f64 = edit

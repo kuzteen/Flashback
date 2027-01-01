@@ -141,6 +141,24 @@ describe('fromSaved', () => {
     expect(bad.format).toEqual({ kind: 'horizontal' });
   });
 
+  it('lee la resolución de salida y descarta un tamaño imposible', () => {
+    const s = fromSaved(
+      { segments: [{ start_ms: 0, end_ms: 1000 }], format: { kind: 'horizontal', width: 1920, height: 1080 } },
+      1000,
+    );
+    expect(s.format).toEqual({ kind: 'horizontal', width: 1920, height: 1080 });
+    const odd = fromSaved(
+      { segments: [{ start_ms: 0, end_ms: 1000 }], format: { kind: 'horizontal', width: 1921, height: 1081 } },
+      1000,
+    );
+    expect(odd.format).toEqual({ kind: 'horizontal', width: 1920, height: 1080 });
+    const bad = fromSaved(
+      { segments: [{ start_ms: 0, end_ms: 1000 }], format: { kind: 'horizontal', width: 1, height: 1080 } },
+      1000,
+    );
+    expect(bad.format).toEqual({ kind: 'horizontal' });
+  });
+
   it('una lista de segmentos vacía cae al clip completo', () => {
     expect(fromSaved({ segments: [] }, 5000).segments).toEqual(fullClip(5000));
   });
@@ -151,7 +169,7 @@ describe('toSaved', () => {
     const state = {
       segments: [seg(0, 1000, 0, { cropX: 0.3, cropY: 0.7 }), seg(2000, 3000, 1500, { disabled: true })],
       mixer: DEFAULT_MIXER,
-      format: { kind: 'vertical', fill: 'crop' } as const,
+      format: { kind: 'horizontal', width: 1920, height: 1080 } as const,
       look: { ...NEUTRAL_LOOK, contrast: 0.3, sharpness: 0.5 },
     };
     expect(fromSaved(toSaved(state), 10_000)).toEqual(state);
