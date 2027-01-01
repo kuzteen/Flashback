@@ -3,6 +3,7 @@
   import SidePanel from './SidePanel.svelte';
   import ValueInput from './ValueInput.svelte';
   import LookPresets from './LookPresets.svelte';
+  import LookPresetIcon from './LookPresetIcon.svelte';
   import { beginGesture, commit, editorState, endGesture, preview } from '$lib/editor-state.svelte';
   import { NEUTRAL_LOOK, isNeutral, type Look } from '$lib/look';
   import { t } from '$lib/i18n.svelte';
@@ -19,12 +20,12 @@
     { key: 'sharpness', label: 'ed.sharpness', min: 0 },
   ];
 
-
   const withLook = (patch: Partial<Look>) => ({ ...editorState.edit, look: { ...look, ...patch } });
 
   // Como el zoom del formato: arrastrar es un gesto (un paso al soltar) y el teclado da un paso
   // por pulsación.
   let sliding = false;
+  let presetsUi = $state<{ openSave: () => void } | null>(null);
 
   function set(key: keyof Look, v: number) {
     const next = withLook({ [key]: v / 100 });
@@ -72,16 +73,19 @@
   function resetAll() {
     if (!neutral) commit({ ...editorState.edit, look: { ...NEUTRAL_LOOK } });
   }
-
 </script>
 
 <SidePanel side="left" open={ui.lookOpen} label={t('ed.look')} icon="wand" ontoggle={() => ui.toggleLook()}>
   <div class="body">
     <div class="top">
-      <h3 class="title">{t('ed.look')}</h3>
+      <div class="brand">
+        <span class="mark"><LookPresetIcon name="wand" size={16} /></span>
+        <h3 class="title">{t('ed.look')}</h3>
+      </div>
       <button class="reset" disabled={neutral} onclick={resetAll}>{t('ed.lookReset')}</button>
     </div>
-    <LookPresets {look} onapply={(next) => commit({ ...editorState.edit, look: next })} />
+    <LookPresets bind:this={presetsUi} {look} onapply={(next) => commit({ ...editorState.edit, look: next })} />
+    <div class="rule"></div>
     {#each ROWS as r (r.key)}
       {@const v = Math.round(look[r.key] * 100)}
       {@const position = (v - r.min) / (100 - r.min)}
@@ -117,24 +121,52 @@
         />
       </label>
     {/each}
-    <button class="compare" class:on={ui.compare} aria-pressed={ui.compare} disabled={neutral} onclick={() => (ui.compare = !ui.compare)}>
-      {t('ed.compare')}
-    </button>
-    <p class="note">{t('ed.lookHint')}</p>
+    <div class="rule"></div>
+    <div class="foot">
+      <button class="ghost" onclick={() => presetsUi?.openSave()}>{t('ed.lookPresetSave')}</button>
+      <button
+        class="ghost"
+        class:on={ui.compare}
+        aria-pressed={ui.compare}
+        disabled={neutral}
+        onclick={() => (ui.compare = !ui.compare)}
+      >
+        {t('ed.compareOriginal')}
+      </button>
+    </div>
   </div>
 </SidePanel>
 
 <style>
   .body {
+    position: relative;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 12px;
     min-width: 230px;
+    min-height: 100%;
   }
   .top {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    gap: 8px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .mark {
+    display: grid;
+    place-items: center;
+    width: 28px;
+    height: 28px;
+    color: var(--text-1);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: var(--r-sm);
   }
   .title {
     font-size: 11px;
@@ -154,6 +186,10 @@
   .reset:disabled {
     opacity: 0.4;
     cursor: default;
+  }
+  .rule {
+    height: 1px;
+    background: var(--line);
   }
   .row {
     display: grid;
@@ -201,29 +237,30 @@
         transparent calc(12px + (100% - 24px) * var(--fill-to))),
       var(--bg-3);
   }
-  .compare {
-    height: 32px;
+  .foot {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: auto;
+  }
+  .ghost {
+    height: 34px;
     font-size: 12.5px;
     color: var(--text-1);
     border: 1px solid var(--line-strong);
     border-radius: var(--r-sm);
     transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
   }
-  .compare:hover:not(:disabled) {
+  .ghost:hover:not(:disabled) {
     color: var(--text-0);
     background: var(--bg-hover);
   }
-  .compare.on {
+  .ghost.on {
     color: var(--text-0);
     border-color: var(--accent);
   }
-  .compare:disabled {
+  .ghost:disabled {
     opacity: 0.4;
     cursor: default;
-  }
-  .note {
-    font-size: 12px;
-    line-height: 1.45;
-    color: var(--text-3);
   }
 </style>

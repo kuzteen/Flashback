@@ -78,10 +78,9 @@
   const graded = $derived(!isNeutral(look));
   const kernel = $derived(sharpenKernel(look));
   const lookFilter = $derived(graded ? 'url(#fb-look)' : null);
-  // Comparando, el mismo filtro se aplica solo a la derecha de la línea (subregión del filtro), así
-  // no hace falta un segundo vídeo ni copiar fotogramas: el coste es el del filtro normal.
+  // Comparar original enseña el clip sin ajustes mientras el botón sigue activo.
   const comparing = $derived(ui.compare && graded && !ui.fs);
-  const videoFilter = $derived(comparing ? 'url(#fb-look-split)' : lookFilter);
+  const videoFilter = $derived(comparing ? null : lookFilter);
   // En pantalla completa se ve el vídeo tal cual: el lienzo vertical es una herramienta de encuadre.
   const vert = $derived(format.kind === 'vertical' && !ui.fs);
   const zoom = $derived(zoomOf(format));
@@ -399,7 +398,7 @@
         onwheel={vert ? onFrameWheel : undefined}
       >
         {#if vert && !covers}
-          <div class="bg-clip" style:filter={lookFilter}><canvas bind:this={bgCanvas} class="bg" width="54" height="96"></canvas></div>
+          <div class="bg-clip" style:filter={comparing ? null : lookFilter}><canvas bind:this={bgCanvas} class="bg" width="54" height="96"></canvas></div>
         {/if}
         <video
           bind:this={video}
@@ -421,7 +420,7 @@
         {#if vert && guideY}<span class="guide gy"></span>{/if}
       </div>
     </div>
-    {#if comparing && region.w > 0}
+    {#if false}
       <div
         class="compare"
         class:flat={!vert && !stretched}
