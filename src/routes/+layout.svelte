@@ -197,6 +197,18 @@
     node.focus({ preventScroll: true });
   }
 
+  // Atajos propios del navegador (WebView2) que en una app no pintan nada: buscar en la página
+  // (Ctrl+F/G, F3), imprimir, ver código, descargas, historial y, en producción, recargar. Ctrl+F
+  // dentro del editor lo usa el panel de Format, que ya lo consume antes.
+  function blockBrowserKeys(e: KeyboardEvent) {
+    if (e.defaultPrevented) return;
+    const k = e.key.toLowerCase();
+    const ctrl = e.ctrlKey || e.metaKey;
+    const find = (ctrl && (k === 'g' || (k === 'f' && !editorState.clip))) || e.key === 'F3';
+    const browser = ctrl && !e.altKey && ['p', 'u', 'j', 'h'].includes(k);
+    const reload = import.meta.env.PROD && (e.key === 'F5' || (ctrl && k === 'r'));
+    if (find || browser || reload) e.preventDefault();
+  }
   function onUpdateKey(e: KeyboardEvent) {
     if (!updater.popupOpen || e.key !== 'Escape') return;
     e.preventDefault();
@@ -398,6 +410,7 @@
 </script>
 
 <svelte:window onclick={closeAll} onkeydown={onUpdateKey} oncontextmenu={onContextMenu} />
+<svelte:document onkeydown={blockBrowserKeys} />
 
 <div class="app">
   <aside class="sidebar" data-tauri-drag-region>
