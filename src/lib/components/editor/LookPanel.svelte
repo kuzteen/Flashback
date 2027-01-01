@@ -319,6 +319,14 @@
     font-size: 13px;
     color: #ddd;
   }
+  .act:hover:not(:disabled) {
+    border-color: #555;
+  }
+  .act[aria-pressed='true'] {
+    background: #222;
+    border-color: #ececec;
+    color: #fff;
+  }
   .act:disabled {
     opacity: 0.4;
     cursor: default;
