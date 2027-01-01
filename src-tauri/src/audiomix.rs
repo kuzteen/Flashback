@@ -21,6 +21,11 @@ pub type Emit<'a> = Box<dyn FnMut(Vec<u8>, i64, i64) + 'a>;
 pub struct Mix {
     origin: i64,
     emitted: i64,
+    // Último frame escrito por una fuente. Mientras va por detrás del punto de cierre
+    // normal se espera, hasta max_lat, a paquetes que llegan tarde o a ráfagas.
+    written: i64,
+    discarded: i64,
+    zero_filled: i64,
     ch: usize,
     acc: VecDeque<i32>,
 }
@@ -31,7 +36,15 @@ impl Mix {
     }
 
     pub fn with_channels(origin: i64, ch: usize) -> Self {
-        Mix { origin, emitted: 0, ch: ch.max(1), acc: VecDeque::new() }
+        Mix {
+            origin,
+            emitted: 0,
+            written: 0,
+            discarded: 0,
+            zero_filled: 0,
+            ch: ch.max(1),
+            acc: VecDeque::new(),
+        }
     }
 
     pub fn frame_at(&self, t: i64) -> i64 {
@@ -44,8 +57,10 @@ impl Mix {
 
     fn add(&mut self, at: i64, pcm: &[i16]) {
         let (mut start, mut src) = (at, pcm);
+        let frames = (pcm.len() / self.ch) as i64;
         if start < self.emitted {
             let skip = (self.emitted - start) as usize * self.ch;
+            self.discarded += ((self.emitted - start).min(frames)).max(0);
             if skip >= src.len() {
                 return;
             }
@@ -53,6 +68,7 @@ impl Mix {
             start = self.emitted;
         }
         if start - self.emitted > MAX_BACKLOG {
+            self.discarded += (src.len() / self.ch) as i64;
             return;
         }
         let off = (start - self.emitted) as usize * self.ch;
@@ -62,6 +78,31 @@ impl Mix {
         for (i, &s) in src.iter().enumerate() {
             self.acc[off + i] += s as i32;
         }
+        self.written = self.written.max(start + (src.len() / self.ch) as i64);
+    }
+
+    // Punto hasta el que se puede cerrar: el margen corto si ya llegó el audio, o lo
+    // escrito si un paquete viene tarde, sin retener más que max_lat.
+    pub fn live_upto(&self, now_frame: i64, min_lat: i64, max_lat: i64) -> i64 {
+        let normal = now_frame - min_lat;
+        let limit = now_frame - max_lat;
+        if self.written >= normal {
+            normal
+        } else {
+            self.written.max(limit).max(self.emitted)
+        }
+    }
+
+    pub fn discarded_frames(&self) -> i64 {
+        self.discarded
+    }
+
+    pub fn zero_filled_frames(&self) -> i64 {
+        self.zero_filled
+    }
+
+    pub fn written_frames(&self) -> i64 {
+        self.written
     }
 
     pub fn drain(&mut self, upto: i64, out: &mut dyn FnMut(Vec<u8>, i64, i64)) {
@@ -71,9 +112,18 @@ impl Mix {
             self.skip(upto - BLOCK);
         }
         while self.emitted + BLOCK <= upto {
+            if self.emitted >= self.written {
+                self.zero_filled += BLOCK;
+            } else if self.written < self.emitted + BLOCK {
+                self.zero_filled += self.emitted + BLOCK - self.written;
+            }
             let mut bytes = Vec::with_capacity(BLOCK as usize * self.ch * 2);
             for _ in 0..BLOCK as usize * self.ch {
-                let v = self.acc.pop_front().unwrap_or(0).clamp(i16::MIN as i32, i16::MAX as i32) as i16;
+                let v = self
+                    .acc
+                    .pop_front()
+                    .unwrap_or(0)
+                    .clamp(i16::MIN as i32, i16::MAX as i32) as i16;
                 bytes.extend_from_slice(&v.to_le_bytes());
             }
             let t = self.time_of(self.emitted);
@@ -91,6 +141,7 @@ impl Mix {
         let n = ((upto - self.emitted) as usize * self.ch).min(self.acc.len());
         self.acc.drain(..n);
         self.emitted = upto;
+        self.written = self.written.max(upto);
     }
 }
 
@@ -98,6 +149,10 @@ impl Mix {
 pub struct Cursor(Option<i64>);
 
 impl Cursor {
+    pub fn reset(&mut self) {
+        self.0 = None;
+    }
+
     pub fn place(&mut self, mix: &mut Mix, stamp: i64, pcm: &[i16]) {
         let ch = mix.ch;
         let frames = (pcm.len() / ch) as i64;
@@ -135,7 +190,9 @@ pub struct MixBus {
 
 impl MixBus {
     pub fn new(origin: i64) -> Self {
-        MixBus { st: Mutex::new((Mix::new(origin), HashMap::new())) }
+        MixBus {
+            st: Mutex::new((Mix::new(origin), HashMap::new())),
+        }
     }
 
     // PCM16 entrelazado de 1 o 2 canales a 48 kHz.
@@ -157,6 +214,39 @@ impl MixBus {
         let mut st = self.st.lock().unwrap_or_else(|e| e.into_inner());
         let upto = st.0.frame_at(upto_time);
         st.0.drain(upto, out);
+    }
+
+    // Cierra con el margen corto si las fuentes van al día; si un paquete se retrasa,
+    // espera hasta max_lat_hns antes de rellenar silencio.
+    pub fn drain_live(
+        &self,
+        now: i64,
+        min_lat_hns: i64,
+        max_lat_hns: i64,
+        out: &mut dyn FnMut(Vec<u8>, i64, i64),
+    ) {
+        let mut st = self.st.lock().unwrap_or_else(|e| e.into_inner());
+        let now_f = st.0.frame_at(now);
+        let min_lat = min_lat_hns * RATE as i64 / 10_000_000;
+        let max_lat = max_lat_hns * RATE as i64 / 10_000_000;
+        let upto = st.0.live_upto(now_f, min_lat, max_lat);
+        st.0.drain(upto, out);
+    }
+
+    pub fn discarded_frames(&self) -> i64 {
+        self.st
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .0
+            .discarded_frames()
+    }
+
+    pub fn zero_filled_frames(&self) -> i64 {
+        self.st
+            .lock()
+            .unwrap_or_else(|e| e.into_inner())
+            .0
+            .zero_filled_frames()
     }
 }
 
@@ -183,7 +273,10 @@ mod tests {
     fn collect(mix: &mut Mix, upto: i64) -> Vec<(Vec<i16>, i64, i64)> {
         let mut out = Vec::new();
         mix.drain(upto, &mut |b: Vec<u8>, t, d| {
-            let s = b.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]])).collect();
+            let s = b
+                .chunks_exact(2)
+                .map(|c| i16::from_le_bytes([c[0], c[1]]))
+                .collect();
             out.push((s, t, d));
         });
         out
@@ -198,7 +291,9 @@ mod tests {
         let mut mix = Mix::new(1_000_000);
         let blocks = collect(&mut mix, BLOCK * 3);
         assert_eq!(blocks.len(), 3);
-        assert!(blocks.iter().all(|(s, _, _)| s.len() == BLOCK as usize * CH && s.iter().all(|&v| v == 0)));
+        assert!(blocks
+            .iter()
+            .all(|(s, _, _)| s.len() == BLOCK as usize * CH && s.iter().all(|&v| v == 0)));
         assert_eq!(blocks[0].1, 1_000_000);
         assert_eq!(blocks[1].1, blocks[0].1 + blocks[0].2);
         assert_eq!(blocks[0].2, 100_000);
@@ -310,8 +405,117 @@ mod tests {
         bus.push(1, 0, &vec![100i16; 480], 1);
         bus.push(2, hns(0), &tone(480, 20), 2);
         let mut out = Vec::new();
-        bus.drain(hns(BLOCK), &mut |b, _, _| out.extend(b.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]]))));
+        bus.drain(hns(BLOCK), &mut |b, _, _| {
+            out.extend(b.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]])))
+        });
         assert_eq!(out.len(), 480 * CH);
         assert!(out.iter().all(|&v| v == 120));
+    }
+
+    // Paquetes de 10 ms que se retrasan 120-250 ms y llegan a ráfagas cada ~240 ms.
+    fn bursty_arrivals(seconds: i64) -> Vec<(i64, i64)> {
+        let mut out = Vec::new();
+        let mut stamp_ms = 0i64;
+        while stamp_ms < seconds * 1000 {
+            let phase = stamp_ms % 240;
+            let delay = 120 + (phase * 130 / 240);
+            out.push((stamp_ms + delay, stamp_ms));
+            stamp_ms += 10;
+        }
+        out.sort_unstable();
+        out
+    }
+
+    fn zeros_after_live_drain(min_ms: i64, max_ms: i64) -> (usize, i64) {
+        let mut mix = Mix::new(0);
+        let mut cursor = Cursor::default();
+        let arrivals = bursty_arrivals(2);
+        let mut i = 0usize;
+        let mut pcm_out = Vec::new();
+        let min_lat = min_ms * RATE as i64 / 1000;
+        let max_lat = max_ms * RATE as i64 / 1000;
+        for wall_ms in 0..2300 {
+            while i < arrivals.len() && arrivals[i].0 <= wall_ms {
+                let stamp = arrivals[i].1 * RATE as i64 / 1000;
+                cursor.place(&mut mix, stamp, &tone(BLOCK as usize, 11));
+                i += 1;
+            }
+            let now = wall_ms * RATE as i64 / 1000;
+            let upto = mix.live_upto(now, min_lat, max_lat);
+            mix.drain(upto, &mut |b, _, _| {
+                pcm_out.extend(b.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]])));
+            });
+        }
+        mix.drain(mix.written_frames().max(BLOCK), &mut |b, _, _| {
+            pcm_out.extend(b.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]])));
+        });
+        let start = 400 * RATE as usize / 1000 * CH;
+        let end = pcm_out
+            .len()
+            .saturating_sub(200 * RATE as usize / 1000 * CH);
+        let zeros = pcm_out[start..end].iter().filter(|&&v| v == 0).count();
+        (zeros, mix.discarded_frames())
+    }
+
+    #[test]
+    fn late_bursty_packets_are_kept_when_drain_waits() {
+        let (zeros, discarded) = zeros_after_live_drain(100, 300);
+        assert_eq!(discarded, 0, "no debe descartar audio tardío");
+        assert_eq!(zeros, 0, "la pista no debe quedar con huecos");
+    }
+
+    #[test]
+    fn a_short_fixed_margin_drops_the_same_late_bursts() {
+        let mut mix = Mix::new(0);
+        let mut cursor = Cursor::default();
+        let arrivals = bursty_arrivals(1);
+        let mut i = 0usize;
+        let lat = 100 * RATE as i64 / 1000;
+        for wall_ms in 0..1200 {
+            while i < arrivals.len() && arrivals[i].0 <= wall_ms {
+                let stamp = arrivals[i].1 * RATE as i64 / 1000;
+                cursor.place(&mut mix, stamp, &tone(BLOCK as usize, 11));
+                i += 1;
+            }
+            let upto = wall_ms * RATE as i64 / 1000 - lat;
+            if upto > 0 {
+                mix.drain(upto, &mut |_, _, _| {});
+            }
+        }
+        assert!(
+            mix.discarded_frames() > 0,
+            "con 100 ms fijos el audio tardío se pierde"
+        );
+    }
+
+    #[test]
+    fn the_bus_keeps_late_bursty_packets() {
+        let bus = MixBus::new(0);
+        let hns = |frames: i64| frames * 10_000_000 / RATE as i64;
+        let arrivals = bursty_arrivals(2);
+        let mut i = 0usize;
+        let mut pcm_out = Vec::new();
+        for wall_ms in 0..2300 {
+            while i < arrivals.len() && arrivals[i].0 <= wall_ms {
+                let stamp = arrivals[i].1 * RATE as i64 / 1000;
+                bus.push(1, hns(stamp), &tone(BLOCK as usize, 9), 2);
+                i += 1;
+            }
+            bus.drain_live(
+                hns(wall_ms * RATE as i64 / 1000),
+                1_500_000,
+                3_500_000,
+                &mut |b, _, _| {
+                    pcm_out.extend(b.chunks_exact(2).map(|c| i16::from_le_bytes([c[0], c[1]])));
+                },
+            );
+        }
+        let start = 400 * RATE as usize / 1000 * CH;
+        let end = pcm_out
+            .len()
+            .saturating_sub(200 * RATE as usize / 1000 * CH);
+        assert!(end > start);
+        assert!(pcm_out[start..end].iter().all(|&v| v == 9));
+        assert_eq!(bus.discarded_frames(), 0);
     }
 }
