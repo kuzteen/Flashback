@@ -239,6 +239,10 @@ fn presence(art_cache: &mut HashMap<String, String>, recording: bool, replay: bo
 // detección ya lo traía; si no, game_art_url lo busca por nombre en la misma lista y luego en
 // SteamGridDB (cacheado por nombre). Si nada se puede resolver, cae al asset del logo.
 fn art_url(cache: &mut HashMap<String, String>, g: &crate::detect::DetectedGame) -> String {
+    // Arte elegido a mano (p. ej. VALORANT) gana incluso al icono que trae la deteccion.
+    if let Some(url) = crate::artwork::rpc_art_override(&g.name) {
+        return url.to_string();
+    }
     if let Some(url) = &g.icon_url {
         return url.clone();
     }
