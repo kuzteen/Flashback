@@ -7,6 +7,7 @@
   import { beginGesture, commit, editorState, endGesture, preview } from '$lib/editor-state.svelte';
   import { NEUTRAL_LOOK, isNeutral, type Look } from '$lib/look';
   import { t } from '$lib/i18n.svelte';
+  import { lookPresets } from '$lib/look-presets.svelte';
   import { ui } from './ui.svelte';
 
   const look = $derived(editorState.edit.look);
@@ -85,7 +86,7 @@
       <button class="reset" disabled={neutral} onclick={resetAll}>{t('ed.lookReset')}</button>
     </div>
     <LookPresets bind:this={presetsUi} {look} onapply={(next) => commit({ ...editorState.edit, look: next })} />
-    <div class="rule"></div>
+    {#if lookPresets.list.length > 0}<div class="rule"></div>{/if}
     {#each ROWS as r (r.key)}
       {@const v = Math.round(look[r.key] * 100)}
       {@const position = (v - r.min) / (100 - r.min)}
