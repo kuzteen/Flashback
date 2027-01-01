@@ -67,7 +67,9 @@ pub struct AudioLayout {
 
 // Retraso de la mezcla sobre el reloj: el mayor de sus fuentes (el micro con supresión de ruido y las
 // apps, que agrupan varios procesos) más margen, para no cerrar un bloque antes de que llegue todo.
+// Si un paquete de app llega tarde se espera hasta MIX_MAX_LATENCY_HNS antes de rellenar silencio.
 const MIX_LATENCY_HNS: i64 = 1_500_000;
+const MIX_MAX_LATENCY_HNS: i64 = 3_500_000;
 
 impl AudioLayout {
     // Qué pistas lleva el clip según el modo de audio y el micro. Se asume COM inicializado (MTA).
@@ -123,7 +125,7 @@ impl AudioLayout {
 
     // Arranca las pistas; `sink_for(i)` recibe el AAC de specs[i].
     pub fn spawn(&self, sink_for: impl Fn(usize) -> Arc<dyn AudioSink>, denoise: bool) -> Vec<TrackHandle> {
-        let bus = Arc::new(crate::audiomix::MixBus::new(crate::audiomix::now_hns() - MIX_LATENCY_HNS));
+        let bus = Arc::new(crate::audiomix::MixBus::new(crate::audiomix::now_hns() - MIX_MAX_LATENCY_HNS));
         let mut handles = Vec::new();
         for (i, feed) in &self.feeds {
             let ch = self.specs[*i].channels;
@@ -210,11 +212,31 @@ fn spawn_mix(bus: Arc<crate::audiomix::MixBus>, sink: Arc<dyn AudioSink>) -> Tra
                 return;
             }
         };
+        let mut last_mix_log = std::time::Instant::now();
+        let mut last_drop = 0i64;
+        let mut last_zero = 0i64;
         while !stop.load(Ordering::SeqCst) {
             std::thread::sleep(std::time::Duration::from_millis(10));
-            bus.drain(crate::audiomix::now_hns() - MIX_LATENCY_HNS, &mut |pcm, time, dur| {
-                emit_encoded(&mut aac, pcm, time, dur, &sink)
-            });
+            bus.drain_live(
+                crate::audiomix::now_hns(),
+                MIX_LATENCY_HNS,
+                MIX_MAX_LATENCY_HNS,
+                &mut |pcm, time, dur| emit_encoded(&mut aac, pcm, time, dur, &sink),
+            );
+            if last_mix_log.elapsed() >= std::time::Duration::from_secs(5) {
+                let dropped = bus.discarded_frames();
+                let zeros = bus.zero_filled_frames();
+                if dropped > last_drop {
+                    log::info!(
+                        "audio: mezcla descartó {} frames tardíos, rellenó {} frames de silencio",
+                        dropped - last_drop,
+                        zeros - last_zero
+                    );
+                }
+                last_drop = dropped;
+                last_zero = zeros;
+                last_mix_log = std::time::Instant::now();
+            }
         }
     })
 }
@@ -733,7 +755,7 @@ fn run_track(
     // una interfaz de audio se desvía cientos de ppm del QPC (320 ppm medidos en una AudioBox, unos
     // 19 ms por minuto) y la pista acababa desfasada del vídeo y de la mezcla, que sí siguen al QPC.
     let mut clock = aac.as_ref().map(|_| Clock {
-        mix: crate::audiomix::Mix::with_channels(crate::audiomix::now_hns() - CLOCK_LATENCY_HNS, dst_ch as usize),
+        mix: crate::audiomix::Mix::with_channels(crate::audiomix::now_hns() - CLOCK_MAX_LATENCY_HNS, dst_ch as usize),
         cursor: crate::audiomix::Cursor::default(),
     });
 
@@ -924,7 +946,11 @@ fn pump_stream(
             }
         }
         if let Some(c) = clock.as_mut() {
-            let upto = c.mix.frame_at(crate::audiomix::now_hns() - CLOCK_LATENCY_HNS);
+            let now = crate::audiomix::now_hns();
+            let now_f = c.mix.frame_at(now);
+            let min_lat = CLOCK_LATENCY_HNS * crate::audiomix::RATE as i64 / 10_000_000;
+            let max_lat = CLOCK_MAX_LATENCY_HNS * crate::audiomix::RATE as i64 / 10_000_000;
+            let upto = c.mix.live_upto(now_f, min_lat, max_lat);
             c.mix.drain(upto, &mut |pcm, time, dur| emit_encoded(aac, pcm, time, dur, sink));
         }
     }
@@ -941,6 +967,7 @@ struct Clock {
 
 // Margen para cerrar un bloque de la pista: el loopback puede tardar hasta 100 ms en despertar.
 const CLOCK_LATENCY_HNS: i64 = 1_200_000;
+const CLOCK_MAX_LATENCY_HNS: i64 = 3_000_000;
 
 // Codifica (AAC) o reenvía (PCM) un bloque ya downmezclado al sink. Compartido por las
 // pistas de captura y por el mezclador, que produce PCM y termina por el mismo camino.

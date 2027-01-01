@@ -8,8 +8,11 @@ use std::sync::RwLock;
 
 use serde::{Deserialize, Serialize};
 
-// Margen para que lleguen los paquetes de todos los procesos de una app antes de cerrar un bloque.
+// Margen corto si los paquetes llegan a tiempo. El loopback de proceso apenas retiene unas
+// decenas de ms: si el hilo de mezcla se retrasa, el lector sigue vaciando WASAPI y el cierre
+// espera hasta MAX_LATENCY para no tirar audio que aún puede llegar.
 const LATENCY: i64 = 4_800;
+const MAX_LATENCY: i64 = 14_400;
 // Windows 10 no tiene loopback de procesos: llegó con la build 20348.
 const MIN_BUILD: u32 = 20_348;
 
@@ -208,7 +211,7 @@ pub fn app_from_path(_path: &str) -> Option<AudioAppInfo> {
 mod win {
     use std::collections::HashMap;
     use std::sync::atomic::{AtomicBool, Ordering};
-    use std::sync::mpsc::{channel, Sender};
+    use std::sync::mpsc::{channel, Receiver, Sender};
     use std::sync::Mutex;
     use std::time::{Duration, Instant};
 
@@ -223,7 +226,8 @@ mod win {
         eRender, ActivateAudioInterfaceAsync, IActivateAudioInterfaceAsyncOperation,
         IActivateAudioInterfaceCompletionHandler, IActivateAudioInterfaceCompletionHandler_Impl, IAudioCaptureClient,
         IAudioClient, IAudioSessionControl2, IAudioSessionManager2, IMMDeviceEnumerator, MMDeviceEnumerator,
-        AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
+        AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY, AUDCLNT_BUFFERFLAGS_SILENT, AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR,
+        AUDCLNT_SHAREMODE_SHARED, AUDCLNT_STREAMFLAGS_AUTOCONVERTPCM,
         AUDCLNT_STREAMFLAGS_EVENTCALLBACK, AUDCLNT_STREAMFLAGS_LOOPBACK, AUDCLNT_STREAMFLAGS_SRC_DEFAULT_QUALITY,
         AUDIOCLIENT_ACTIVATION_PARAMS, AUDIOCLIENT_ACTIVATION_PARAMS_0, AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
         AUDIOCLIENT_PROCESS_LOOPBACK_PARAMS, AudioSessionStateActive, DEVICE_STATE_ACTIVE,
@@ -233,11 +237,15 @@ mod win {
     use windows::Win32::Storage::FileSystem::{GetFileVersionInfoSizeW, GetFileVersionInfoW, VerQueryValueW};
     use windows::Win32::System::Com::StructuredStorage::PROPVARIANT;
     use windows::Win32::System::Com::{CoCreateInstance, IStream, BLOB, CLSCTX_ALL, CLSCTX_INPROC_SERVER, STREAM_SEEK_CUR};
-    use windows::Win32::System::Threading::CreateEventW;
+    use windows::Win32::Media::{timeBeginPeriod, timeEndPeriod};
+    use windows::Win32::System::Threading::{
+        AvRevertMmThreadCharacteristics, AvSetMmThreadCharacteristicsW, AvSetMmThreadPriority, CreateEventW,
+        WaitForMultipleObjects, AVRT_PRIORITY_HIGH,
+    };
     use windows::Win32::System::Variant::VT_BLOB;
     use windows::Win32::UI::Shell::{IShellItemImageFactory, SHCreateItemFromParsingName, SIIGBF_ICONONLY};
 
-    use super::{session_owner, targets, AudioAppInfo, Proc, Target, LATENCY};
+    use super::{session_owner, targets, AudioAppInfo, Proc, Target, LATENCY, MAX_LATENCY};
     use crate::audiomix::{now_hns, Cursor, Emit, Mix, MixBus, CH, CHANNELS, RATE};
 
     const RETRY: Duration = Duration::from_secs(10);
@@ -262,6 +270,76 @@ mod win {
         capture: IAudioCaptureClient,
         event: HANDLE,
         cursor: Cursor,
+        last_end: Option<i64>,
+        stats: StreamStats,
+    }
+
+    struct StreamStats {
+        packets: u64,
+        silent: u64,
+        discontinuity: u64,
+        timestamp_error: u64,
+        gap_hns: i64,
+        max_delay_hns: i64,
+        last_log: Instant,
+    }
+
+    impl StreamStats {
+        fn new() -> Self {
+            Self {
+                packets: 0,
+                silent: 0,
+                discontinuity: 0,
+                timestamp_error: 0,
+                gap_hns: 0,
+                max_delay_hns: 0,
+                last_log: Instant::now(),
+            }
+        }
+
+        fn maybe_log(&mut self, exe: &str, pid: u32) {
+            if self.last_log.elapsed() < Duration::from_secs(5) {
+                return;
+            }
+            if self.max_delay_hns > 300_000
+                || self.gap_hns > 0
+                || self.silent > 0
+                || self.discontinuity > 0
+                || self.timestamp_error > 0
+            {
+                log::info!(
+                    "audio de apps: {exe} (pid {pid}) delay_max={:.1} ms huecos={:.1} ms silent={} disc={} ts_err={} paquetes={}",
+                    self.max_delay_hns as f64 / 10_000.0,
+                    self.gap_hns as f64 / 10_000.0,
+                    self.silent,
+                    self.discontinuity,
+                    self.timestamp_error,
+                    self.packets
+                );
+            }
+            self.max_delay_hns = 0;
+            self.gap_hns = 0;
+            self.silent = 0;
+            self.discontinuity = 0;
+            self.timestamp_error = 0;
+            self.packets = 0;
+            self.last_log = Instant::now();
+        }
+    }
+
+    // Holgura frente al QPC: un paquete más viejo o más nuevo que esto no es deriva normal.
+    const TIMESTAMP_SLACK_HNS: i64 = 20_000_000;
+
+    fn packet_time(qpc: u64, flags: u32, now: i64, fallback: i64) -> (i64, bool) {
+        let t = qpc as i64;
+        let bad = flags & (AUDCLNT_BUFFERFLAGS_TIMESTAMP_ERROR.0 as u32) != 0
+            || qpc == 0
+            || (now - t).abs() > TIMESTAMP_SLACK_HNS;
+        if bad {
+            (fallback, true)
+        } else {
+            (t, false)
+        }
     }
 
     impl Drop for Source {
@@ -332,7 +410,17 @@ mod win {
                 }
             })();
             match started {
-                Ok(capture) => Ok(Source { pid, exe, slot, client, capture, event, cursor: Cursor::default() }),
+                Ok(capture) => Ok(Source {
+                    pid,
+                    exe,
+                    slot,
+                    client,
+                    capture,
+                    event,
+                    cursor: Cursor::default(),
+                    last_end: None,
+                    stats: StreamStats::new(),
+                }),
                 Err(e) => {
                     unsafe { let _ = CloseHandle(event); }
                     Err(e)
@@ -344,6 +432,7 @@ mod win {
             loop {
                 let Ok(packet) = (unsafe { self.capture.GetNextPacketSize() }) else { return false };
                 if packet == 0 {
+                    self.stats.maybe_log(&self.exe, self.pid);
                     return true;
                 }
                 let mut data: *mut u8 = std::ptr::null_mut();
@@ -355,7 +444,8 @@ mod win {
                 }
                 let samples = frames as usize * CH;
                 scratch.clear();
-                if flags & (AUDCLNT_BUFFERFLAGS_SILENT.0 as u32) != 0 || data.is_null() {
+                let silent = flags & (AUDCLNT_BUFFERFLAGS_SILENT.0 as u32) != 0 || data.is_null();
+                if silent {
                     scratch.resize(samples, 0);
                 } else {
                     scratch.extend_from_slice(unsafe { std::slice::from_raw_parts(data as *const i16, samples) });
@@ -363,75 +453,176 @@ mod win {
                 if unsafe { self.capture.ReleaseBuffer(frames) }.is_err() {
                     return false;
                 }
-                let stamp = mix.frame_at(qpc as i64);
+                let now = now_hns();
+                let fallback = self.last_end.unwrap_or(now);
+                let (time, repaired) = packet_time(qpc, flags, now, fallback);
+                let delay = now - time;
+                self.stats.packets += 1;
+                self.stats.max_delay_hns = self.stats.max_delay_hns.max(delay);
+                if silent {
+                    self.stats.silent += 1;
+                }
+                if repaired {
+                    self.stats.timestamp_error += 1;
+                }
+                if flags & (AUDCLNT_BUFFERFLAGS_DATA_DISCONTINUITY.0 as u32) != 0 {
+                    self.stats.discontinuity += 1;
+                    self.cursor.reset();
+                }
+                if let Some(prev) = self.last_end {
+                    let gap = time - prev;
+                    if gap > 20_000 {
+                        self.stats.gap_hns += gap;
+                    }
+                }
+                let dur = frames as i64 * 10_000_000 / RATE as i64;
+                self.last_end = Some(time + dur);
+                let stamp = mix.frame_at(time);
                 self.cursor.place(mix, stamp, scratch);
                 if let Some(bus) = bus {
-                    bus.push(self.pid as u64, qpc as i64, scratch, CH);
+                    bus.push(self.pid as u64, time, scratch, CH);
                 }
             }
         }
     }
 
-    // Bucle de las pistas de apps: repasa cada segundo qué procesos toca capturar y cada ~10 ms recoge
-    // sus paquetes y entrega los bloques ya cerrados de cada pista. Una app que se abre, se cierra o
-    // se reinicia entra y sale sola, sin tocar el vídeo; mientras no está abierta su pista no escribe
-    // nada (queda un hueco, como el loopback en silencio).
+    enum Cmd {
+        Open { pid: u32, exe: String, slot: usize },
+        Keep(Vec<u32>),
+    }
+
+    struct MmcssGuard(HANDLE);
+    impl Drop for MmcssGuard {
+        fn drop(&mut self) {
+            let _ = unsafe { AvRevertMmThreadCharacteristics(self.0) };
+        }
+    }
+
+    fn mmcss_register() -> Option<MmcssGuard> {
+        let name = HSTRING::from("Pro Audio");
+        let mut idx = 0u32;
+        match unsafe { AvSetMmThreadCharacteristicsW(PCWSTR(name.as_ptr()), &mut idx) } {
+            Ok(h) if !h.is_invalid() => {
+                let _ = unsafe { AvSetMmThreadPriority(h, AVRT_PRIORITY_HIGH) };
+                Some(MmcssGuard(h))
+            }
+            _ => None,
+        }
+    }
+
+    fn read_loop(stop: &AtomicBool, rx: Receiver<Cmd>, mixes: &[Mutex<Mix>], bus: Option<&MixBus>) {
+        unsafe {
+            let _ = windows::Win32::System::Com::CoInitializeEx(None, windows::Win32::System::Com::COINIT_MULTITHREADED);
+            timeBeginPeriod(1);
+        }
+        let _mmcss = mmcss_register();
+        let mut sources: Vec<Source> = Vec::new();
+        let mut scratch: Vec<i16> = Vec::new();
+        while !stop.load(Ordering::SeqCst) {
+            while let Ok(cmd) = rx.try_recv() {
+                match cmd {
+                    Cmd::Open { pid, exe, slot } => {
+                        if sources.iter().any(|s| s.pid == pid) {
+                            continue;
+                        }
+                        match Source::open(pid, exe.clone(), slot) {
+                            Ok(s) => {
+                                log::info!("audio de apps: capturando {exe} (pid {pid})");
+                                sources.push(s);
+                            }
+                            Err(e) => log::warn!("audio de apps: no se pudo capturar {exe} (pid {pid}): {e:?}"),
+                        }
+                    }
+                    Cmd::Keep(pids) => sources.retain(|s| pids.contains(&s.pid)),
+                }
+            }
+            if sources.is_empty() {
+                std::thread::sleep(Duration::from_millis(10));
+                continue;
+            }
+            let events: Vec<HANDLE> = sources.iter().map(|s| s.event).collect();
+            unsafe {
+                let _ = WaitForMultipleObjects(&events, false, 5);
+            }
+            sources.retain_mut(|s| {
+                let mut mix = mixes[s.slot].lock().unwrap_or_else(|e| e.into_inner());
+                let alive = s.drain(&mut mix, bus, &mut scratch);
+                if !alive {
+                    log::info!("audio de apps: {} (pid {}) dejó de responder", s.exe, s.pid);
+                }
+                alive
+            });
+        }
+        unsafe {
+            timeEndPeriod(1);
+            windows::Win32::System::Com::CoUninitialize();
+        }
+    }
+
+    // El lector vacía WASAPI en su propio hilo: el loopback de proceso apenas retiene unas
+    // decenas de ms y, si el AAC o el repaso de procesos se retrasan, se pierden paquetes.
+    // El hilo de las pistas coloca lo leído, espera a los paquetes tardíos y codifica.
     pub fn run(
         stop: &AtomicBool,
         slots: &[Target],
         emit: &mut [Emit<'_>],
         bus: Option<&MixBus>,
     ) {
-        let latency_hns = LATENCY * 10_000_000 / RATE as i64;
-        let origin = now_hns() - latency_hns;
-        let mut mixes: Vec<Mix> = slots.iter().map(|_| Mix::new(origin)).collect();
-        let mut sources: Vec<Source> = Vec::new();
-        let mut failed: HashMap<u32, Instant> = HashMap::new();
-        let mut scratch: Vec<i16> = Vec::new();
+        let max_hns = MAX_LATENCY * 10_000_000 / RATE as i64;
+        let origin = now_hns() - max_hns;
+        let mixes: Vec<Mutex<Mix>> = slots.iter().map(|_| Mutex::new(Mix::new(origin))).collect();
+        let mut live_slots: Vec<usize> = Vec::new();
+        let mut asked: HashMap<u32, Instant> = HashMap::new();
         let mut last_scan: Option<Instant> = None;
+        let mut last_drop_log: Option<Instant> = None;
+        let (tx, rx) = channel();
 
-        while !stop.load(Ordering::SeqCst) {
-            if last_scan.is_none_or(|t| t.elapsed() >= Duration::from_secs(1)) {
-                last_scan = Some(Instant::now());
-                let procs = processes();
-                let want = targets(&procs, crate::detect::current_game_pid(), slots);
-                sources.retain(|s| want.contains(&(s.pid, s.slot)));
-                failed.retain(|pid, at| want.iter().any(|(p, _)| p == pid) && at.elapsed() < RETRY);
-                for (pid, slot) in want {
-                    if sources.iter().any(|s| s.pid == pid) || failed.contains_key(&pid) {
-                        continue;
+        std::thread::scope(|scope| {
+            scope.spawn(|| read_loop(stop, rx, &mixes, bus));
+            while !stop.load(Ordering::SeqCst) {
+                if last_scan.is_none_or(|t| t.elapsed() >= Duration::from_secs(1)) {
+                    last_scan = Some(Instant::now());
+                    let procs = processes();
+                    let want = targets(&procs, crate::detect::current_game_pid(), slots);
+                    live_slots = want.iter().map(|(_, slot)| *slot).collect();
+                    let keep: Vec<u32> = want.iter().map(|(pid, _)| *pid).collect();
+                    let _ = tx.send(Cmd::Keep(keep));
+                    asked.retain(|pid, at| want.iter().any(|(p, _)| p == pid) && at.elapsed() < RETRY);
+                    for (pid, slot) in want {
+                        if asked.contains_key(&pid) {
+                            continue;
+                        }
+                        let exe = procs.iter().find(|p| p.pid == pid).map(|p| p.exe.clone()).unwrap_or_default();
+                        asked.insert(pid, Instant::now());
+                        let _ = tx.send(Cmd::Open { pid, exe, slot });
                     }
-                    let exe = procs.iter().find(|p| p.pid == pid).map(|p| p.exe.clone()).unwrap_or_default();
-                    match Source::open(pid, exe.clone(), slot) {
-                        Ok(s) => {
-                            log::info!("audio de apps: capturando {exe} (pid {pid})");
-                            sources.push(s);
+                }
+                std::thread::sleep(Duration::from_millis(10));
+                let now = now_hns();
+                for (i, mix) in mixes.iter().enumerate() {
+                    let mut mix = mix.lock().unwrap_or_else(|e| e.into_inner());
+                    let now_f = mix.frame_at(now);
+                    if live_slots.contains(&i) {
+                        let before_drop = mix.discarded_frames();
+                        let before_zero = mix.zero_filled_frames();
+                        let upto = mix.live_upto(now_f, LATENCY, MAX_LATENCY);
+                        mix.drain(upto, &mut *emit[i]);
+                        let dropped = mix.discarded_frames() - before_drop;
+                        let zeros = mix.zero_filled_frames() - before_zero;
+                        if dropped > 0 && last_drop_log.is_none_or(|t| t.elapsed() >= Duration::from_secs(2)) {
+                            last_drop_log = Some(Instant::now());
+                            log::info!(
+                                "audio de apps: pista {i} descartó {dropped} frames tardíos ({:.1} ms), rellenó {zeros} frames ({:.1} ms)",
+                                dropped as f64 * 1000.0 / RATE as f64,
+                                zeros as f64 * 1000.0 / RATE as f64
+                            );
                         }
-                        Err(e) => {
-                            log::warn!("audio de apps: no se pudo capturar {exe} (pid {pid}): {e:?}");
-                            failed.insert(pid, Instant::now());
-                        }
+                    } else {
+                        mix.skip(now_f - MAX_LATENCY);
                     }
                 }
             }
-            std::thread::sleep(Duration::from_millis(10));
-            sources.retain_mut(|s| {
-                let alive = s.drain(&mut mixes[s.slot], bus, &mut scratch);
-                if !alive {
-                    log::info!("audio de apps: {} (pid {}) dejó de responder", s.exe, s.pid);
-                }
-                alive
-            });
-            let now = now_hns();
-            for (i, mix) in mixes.iter_mut().enumerate() {
-                let upto = mix.frame_at(now) - LATENCY;
-                if sources.iter().any(|s| s.slot == i) {
-                    mix.drain(upto, &mut *emit[i]);
-                } else {
-                    mix.skip(upto);
-                }
-            }
-        }
+        });
     }
 
     fn processes() -> Vec<Proc> {
@@ -704,6 +895,51 @@ mod win {
             }
             assert!(own > 5_000, "pico propio {own}");
             assert!(other < 1_000, "pico ajeno {other}");
+        }
+
+        #[test]
+        fn app_track_keeps_emitting_under_load() {
+            if !super::super::supported() {
+                return;
+            }
+            unsafe {
+                let _ = CoInitializeEx(None, COINIT_MULTITHREADED);
+            }
+            let exe = std::env::current_exe()
+                .ok()
+                .and_then(|p| p.file_name().map(|n| n.to_string_lossy().to_lowercase()))
+                .unwrap_or_default();
+            let stop_load = std::sync::Arc::new(AtomicBool::new(false));
+            let mut loaders = Vec::new();
+            let n = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
+            for _ in 0..n {
+                let stop_load = stop_load.clone();
+                loaders.push(std::thread::spawn(move || {
+                    let mut x = 1u64;
+                    while !stop_load.load(Ordering::Relaxed) {
+                        x = x.wrapping_mul(6364136223846793005).wrapping_add(1);
+                    }
+                    x
+                }));
+            }
+            let stop = AtomicBool::new(false);
+            let mut times = Vec::new();
+            std::thread::scope(|s| {
+                s.spawn(|| {
+                    std::thread::sleep(Duration::from_millis(900));
+                    stop.store(true, Ordering::SeqCst);
+                });
+                let mut emit: Vec<Emit> = vec![Box::new(|_, t, _| times.push(t))];
+                run(&stop, &[Target::Exe(exe)], &mut emit, None);
+            });
+            stop_load.store(true, Ordering::Relaxed);
+            for t in loaders {
+                let _ = t.join();
+            }
+            assert!(times.len() > 20, "bloques emitidos {}", times.len());
+            for w in times.windows(2) {
+                assert_eq!(w[1] - w[0], 100_000, "los bloques AAC deben seguir a 10 ms");
+            }
         }
 
         #[test]
