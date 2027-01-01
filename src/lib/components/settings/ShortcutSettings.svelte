@@ -50,8 +50,11 @@
     if (!rebinding) return;
     e.preventDefault();
     e.stopPropagation();
+    // ESC deja la acción sin atajo: no hace falta ocupar una combinación que no se usa.
     if (e.code === 'Escape') {
+      const action = rebinding;
       endCapture(false);
+      setHotkey(action, '');
       return;
     }
     const combo = comboFromEvent(e);
@@ -143,7 +146,9 @@
           onclick={() => startRebind(row.key)}
           aria-label={t('settings.hk.changeAria', { label: t(row.labelKey) })}
         >
-          {#if active && shown.length === 0}
+          {#if !active && !hotkeys[row.key]}
+            <span class="combo-text unbound">{t('settings.hk.notBound')}</span>
+          {:else if active && shown.length === 0}
             <span class="combo-text">{badKey ? t('settings.hk.badKey') : t('settings.hk.pressKey')}</span>
           {:else}
             {@const tokens = active ? shown : hotkeys[row.key].split('+')}
@@ -194,6 +199,9 @@
     letter-spacing: 0.04em;
     line-height: 1;
     text-box: trim-both cap alphabetic;
+  }
+  .combo-text.unbound {
+    color: var(--text-3);
   }
   .combo:hover {
     color: var(--text-0);
