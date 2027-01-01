@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { onDestroy } from 'svelte';
+  import { onDestroy, untrack } from 'svelte';
   import ValueInput from './ValueInput.svelte';
   import LookPresets from './LookPresets.svelte';
   import LookGlyph from './LookGlyph.svelte';
@@ -69,22 +69,40 @@
   function resetAll() {
     if (!neutral) commit({ ...editorState.edit, look: { ...NEUTRAL_LOOK } });
   }
+  // The body stays mounted briefly after closing so its blocks can leave in cascade.
+  const LEAVE_MS = 380;
+  let shown = $state(ui.lookOpen);
+  let leaving = $state(false);
+  let scrollY = $state(0);
+  let leaveTimer: ReturnType<typeof setTimeout> | undefined;
+  $effect(() => {
+    if (ui.lookOpen) {
+      clearTimeout(leaveTimer);
+      leaving = false;
+      shown = true;
+    } else if (untrack(() => shown)) {
+      leaving = true;
+      leaveTimer = setTimeout(() => {
+        shown = false;
+        leaving = false;
+        scrollY = 0;
+      }, LEAVE_MS);
+    }
+  });
 </script>
 
 <aside class="panel" class:open={ui.lookOpen} aria-label={t('ed.look')}>
-  <div class="sheet">
-    {#if !ui.lookOpen}
-      <button class="wand" aria-label={t('ed.lookToggle')} aria-expanded="false" onclick={() => ui.toggleLook()}>
-        <LookGlyph name="wand" size={18} />
-      </button>
-    {:else}
-      <div class="body">
+  <div class="sheet" class:solid={ui.lookOpen || leaving}>
+    <!-- One toggle for both states: it glides and grows into the header slot and follows the panel's scroll. -->
+    <button class="wand" style:translate={scrollY ? `0 ${-scrollY}px` : null} aria-label={t('ed.lookToggle')} aria-expanded={ui.lookOpen} onclick={() => ui.toggleLook()}>
+      <LookGlyph name="wand" size={18} />
+    </button>
+    {#if shown}
+      <div class="body" class:leaving onscroll={(e) => (scrollY = e.currentTarget.scrollTop)}>
         <div class="head">
-          <button class="wand" aria-label={t('ed.lookToggle')} aria-expanded="true" onclick={() => ui.toggleLook()}>
-            <LookGlyph name="wand" size={18} />
-          </button>
+          <span class="wand-slot" aria-hidden="true"></span>
           <span class="title">{t('ed.look')}</span>
-          <button class="reset" onclick={resetAll}>{t('ed.lookReset')}</button>
+          <button class="reset" disabled={neutral} onclick={resetAll}>{t('ed.lookReset')}</button>
         </div>
         <div class="rule"></div>
         <LookPresets bind:this={presetsUi} {look} onapply={(next) => commit({ ...editorState.edit, look: next })} />
@@ -95,7 +113,7 @@
             {@const signed = r.min < 0}
             {@const pos = (v - r.min) / (100 - r.min)}
             {@const trailLeft = signed ? Math.min(0.5, pos) : 0}
-            {@const trailW = signed ? Math.abs(pos - 0.5) : 0}
+            {@const trailW = signed ? Math.abs(pos - 0.5) : pos}
             <div class="row">
               <div class="meta">
                 <span class="name"><LookGlyph name={r.glyph} size={16} />{t(r.label)}</span>
@@ -109,7 +127,7 @@
               </div>
               <div class="trackbox">
                 <span class="track" class:soft={!signed}></span>
-                {#if signed && trailW > 0}
+                {#if trailW > 0}
                   <span class="trail" style:left="{trailLeft * 100}%" style:width="{trailW * 100}%"></span>
                 {/if}
                 <span class="thumb" class:sharp={!signed} style:left="{pos * 100}%"><span class="bar"></span></span>
@@ -137,7 +155,7 @@
         <div class="foot">
           <button class="act" onclick={() => presetsUi?.openSave()}>{t('ed.lookPresetSave')}</button>
           <button class="act" aria-pressed={ui.compare} disabled={neutral} onclick={() => (ui.compare = !ui.compare)}>
-            {t('ed.compareOriginal')}
+            {t(ui.compare ? 'ed.showActual' : 'ed.compareOriginal')}
           </button>
         </div>
       </div>
@@ -154,41 +172,138 @@
     z-index: 5;
     transition: width 320ms cubic-bezier(0.23, 1, 0.32, 1);
   }
-  .panel.open {
-    width: 360px;
-  }
   .sheet {
     position: absolute;
+    /* El botón sube con el scroll del cuerpo: se recorta en el borde del panel en vez de salirse. */
+    overflow: hidden;
     inset: 0 auto 0 0;
-    width: 360px;
+    width: var(--look-w);
     pointer-events: none;
     background: transparent;
-    clip-path: inset(0 calc(100% - 68px) 0 0);
-    transition: clip-path 320ms cubic-bezier(0.23, 1, 0.32, 1), background-color 180ms ease;
+    transition: background-color 220ms ease 140ms;
   }
-  .open .sheet {
-    clip-path: inset(0);
+  .sheet.solid {
     background: #050505;
     pointer-events: auto;
+    transition: background-color 180ms ease;
   }
   .wand {
     position: absolute;
+    top: 12px;
+    left: 12px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    pointer-events: auto;
+    color: var(--text-1);
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    border: 1px solid transparent;
+    border-radius: var(--r-sm);
+    z-index: 2;
+    /* Closing: waits for the blocks to start leaving, then glides back to the corner. */
+    transition: top 320ms var(--panel-ease) 160ms, left 320ms var(--panel-ease) 160ms, width 320ms var(--panel-ease) 160ms,
+      height 320ms var(--panel-ease) 160ms, color 140ms ease, background-color 180ms ease;
+  }
+  .wand:hover {
+    color: var(--text-0);
+    background: var(--bg-hover);
+  }
+  .open .wand {
     top: 24px;
     left: 24px;
     width: 44px;
     height: 44px;
-    flex: none;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    pointer-events: auto;
-    border: 1px solid #2a2a2a;
-    border-radius: 5px;
-    background: #222;
+    color: var(--text-0);
+    background: var(--bg-hover);
+    transition: top 320ms var(--panel-ease), left 320ms var(--panel-ease), width 320ms var(--panel-ease),
+      height 320ms var(--panel-ease), color 140ms ease, background-color 180ms ease;
   }
-  .open .wand {
-    position: static;
+  .wand-slot {
+    width: 44px;
+    height: 44px;
+    flex: none;
+  }
+  /* Blocks enter in cascade along the toggle's diagonal (a short slide plus fade) and leave the same way in reverse. */
+  .body > :global(*:not(.sliders)),
+  .sliders > .row {
+    animation: enter 340ms var(--panel-ease) both;
+    animation-delay: calc(var(--d, 0) * 40ms + 80ms);
+  }
+  .leaving > :global(*:not(.sliders)),
+  .leaving .sliders > .row {
+    animation: leave 200ms ease both;
+    animation-delay: calc((10 - var(--d, 0)) * 16ms);
+  }
+  .body > :global(:nth-child(1)) {
+    --d: 0;
+  }
+  .body > :global(:nth-child(2)) {
+    --d: 1;
+  }
+  .body > :global(:nth-child(3)) {
+    --d: 2;
+  }
+  .body > :global(:nth-child(4)) {
+    --d: 3;
+  }
+  .body > :global(:nth-child(5)) {
+    --d: 4;
+  }
+  .body > :global(:nth-child(6)) {
+    --d: 5;
+  }
+  .body > :global(:nth-child(7)) {
+    --d: 6;
+  }
+  .body > :global(:nth-child(8)) {
+    --d: 7;
+  }
+  .body > :global(:nth-child(9)) {
+    --d: 8;
+  }
+  .body > :global(:nth-child(10)) {
+    --d: 9;
+  }
+  .sliders > .row:nth-child(1) {
+    --d: 5;
+  }
+  .sliders > .row:nth-child(2) {
+    --d: 6;
+  }
+  .sliders > .row:nth-child(3) {
+    --d: 7;
+  }
+  .sliders > .row:nth-child(4) {
+    --d: 8;
+  }
+  .sliders > .row:nth-child(5) {
+    --d: 9;
+  }
+  .sliders > .row:nth-child(6) {
+    --d: 10;
+  }
+  @keyframes enter {
+    from {
+      opacity: 0;
+      translate: -10px -10px;
+    }
+    to {
+      opacity: 1;
+      translate: 0 0;
+    }
+  }
+  @keyframes leave {
+    from {
+      opacity: 1;
+      translate: 0 0;
+    }
+    to {
+      opacity: 0;
+      translate: -10px -10px;
+    }
   }
   .body {
     box-sizing: border-box;
@@ -199,11 +314,16 @@
     flex-direction: column;
     gap: 18px;
     overflow: hidden auto;
+    overscroll-behavior: contain;
+    scrollbar-width: none;
     background: #050505;
     color: #d6d6d6;
     font-family: Inter, system-ui, sans-serif;
     font-size: 14px;
     line-height: normal;
+  }
+  .body::-webkit-scrollbar {
+    display: none;
   }
   .head {
     display: flex;
@@ -222,6 +342,11 @@
     color: #ddd;
     font: inherit;
     font-size: 14px;
+    transition: color 160ms ease;
+  }
+  .reset:disabled {
+    color: #555;
+    cursor: default;
   }
   .rule {
     height: 1px;
@@ -333,8 +458,13 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .panel,
-    .sheet {
+    .sheet,
+    .wand {
       transition: none;
+    }
+    .body > :global(*),
+    .sliders > .row {
+      animation: none !important;
     }
   }
 </style>

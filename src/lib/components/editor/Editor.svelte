@@ -66,6 +66,16 @@
       else void close();
       return;
     }
+    // Ctrl+A opens/closes Adjust and Ctrl+F opens/closes Format.
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey) {
+      const k = e.key.toLowerCase();
+      if (k === 'a' || k === 'f') {
+        e.preventDefault();
+        if (k === 'a') ui.toggleLook();
+        else ui.toggleFormat();
+        return;
+      }
+    }
     const id = matchShortcut(e);
     if (!id) return;
     // Con un fader enfocado, las flechas mueven el volumen y no el fotograma.
@@ -147,7 +157,8 @@
     outline: none;
   }
   .middle {
-    --format-w: 280px;
+    --format-w: 360px;
+    --look-w: 360px;
     --panel-duration: 320ms;
     --panel-ease: cubic-bezier(0.23, 1, 0.32, 1);
     position: relative;
