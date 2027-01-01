@@ -90,6 +90,7 @@
           class:on={!stretch}
           onclick={() => set({ kind: 'horizontal' })}
         >
+          <span class="dot" aria-hidden="true"></span>
           {t('ed.fmtOriginal')}
         </button>
         {#each OUTPUT_SIZES as s (s.label)}
@@ -102,11 +103,15 @@
             data-tip-align="end"
             onclick={() => set({ kind: 'horizontal', width: s.width, height: s.height })}
           >
-            {up ? `${s.label} · ${t('ed.upscale')}` : s.label}
+            <span class="dot" aria-hidden="true"></span>
+            <span class="sz">{s.label}</span>
+            {#if up}<span class="badge">{t('ed.upscale')}</span>{/if}
           </button>
         {/each}
       </div>
-      <p class="note">{t('ed.outResHint')}</p>
+      {#if stretch}
+        <p class="note">{t('ed.outResHint')}</p>
+      {/if}
     {/if}
 
     {#if format.kind === 'vertical'}
@@ -303,6 +308,9 @@
     color: var(--text-2);
   }
   .sizes button {
+    display: flex;
+    align-items: center;
+    gap: 8px;
     height: 30px;
     padding: 0 10px;
     font-size: 12.5px;
@@ -317,6 +325,38 @@
   .sizes button.on {
     color: var(--text-0);
     background: var(--bg-3);
+  }
+  .dot {
+    flex: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    border: 1.5px solid var(--line-strong);
+    background: transparent;
+    box-sizing: border-box;
+  }
+  .sizes button.on .dot {
+    border-color: var(--accent);
+    background: var(--accent);
+    box-shadow: inset 0 0 0 3.5px var(--bg-3);
+  }
+  .sz {
+    min-width: 0;
+  }
+  .badge {
+    margin-left: auto;
+    padding: 1px 6px;
+    font-size: 10.5px;
+    font-weight: 560;
+    line-height: 1.3;
+    color: var(--text-3);
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+  }
+  .sizes button.on .badge {
+    color: var(--text-2);
+    border-color: var(--line-strong);
   }
   /* El aviso de ampliación es más largo que el resto de tips del editor. */
   .sizes button[data-tip]::after {
