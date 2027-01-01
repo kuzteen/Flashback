@@ -103,6 +103,8 @@ const en: Record<string, string> = {
   'nav.clips': 'Clips',
   'nav.library': 'Library',
   'nav.settings': 'Settings',
+  'nav.rpcOn': 'Discord Rich Presence: on',
+  'nav.rpcOff': 'Discord Rich Presence: off',
   'nav.playlists': 'Playlists',
 
   'win.minimize': 'Minimize',
@@ -637,6 +639,8 @@ const es: Record<string, string> = {
   'nav.clips': 'Clips',
   'nav.library': 'Biblioteca',
   'nav.settings': 'Ajustes',
+  'nav.rpcOn': 'Rich Presence de Discord: activado',
+  'nav.rpcOff': 'Rich Presence de Discord: desactivado',
   'nav.playlists': 'Playlists',
 
   'win.minimize': 'Minimizar',
