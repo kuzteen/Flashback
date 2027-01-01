@@ -44,3 +44,14 @@ export function confirmDeleteLookPreset(name: string): Promise<boolean> {
     confirmLabel: t('confirm.delete')
   });
 }
+
+// El clip va a la papelera, igual que al borrarlo desde la biblioteca. Si había montaje, el aviso
+// deja claro que se va con el archivo.
+export function confirmDeleteClip(name: string, edited: boolean): Promise<boolean> {
+  return ask({
+    title: t('confirm.clipDeleteTitle'),
+    message: t('confirm.clipDeleteOne', { name }),
+    hint: edited ? t('confirm.clipDeleteEditedHint') : t('confirm.clipDeleteHint'),
+    confirmLabel: t('confirm.delete')
+  });
+}

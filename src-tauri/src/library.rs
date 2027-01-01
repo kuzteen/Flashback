@@ -802,4 +802,27 @@ mod tests {
 
         std::fs::remove_dir_all(&dir).ok();
     }
+
+    #[test]
+    fn deleting_a_clip_removes_sidecars_and_saved_edits() {
+        let dir = std::env::temp_dir().join(format!("fb_delete_{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let clip = dir.join("clip.mp4");
+        let sidecar = dir.join("clip.clip.json");
+        let edit_sidecar = dir.join("clip.edit.json");
+        let index = dir.join("edits.json");
+        std::fs::write(&clip, b"\x00\x00\x00\x08ftypisom").unwrap();
+        std::fs::write(&sidecar, b"{}").unwrap();
+        std::fs::write(&edit_sidecar, b"{}").unwrap();
+        let path = clip.to_string_lossy().into_owned();
+        crate::edits::save(&index, &path, serde_json::json!({ "segments": [] }));
+
+        delete_clips(&[path.clone()], &index).unwrap();
+
+        assert!(!clip.exists());
+        assert!(!sidecar.exists());
+        assert!(!edit_sidecar.exists());
+        assert!(crate::edits::load(&index, &path).is_none());
+        std::fs::remove_dir_all(&dir).ok();
+    }
 }

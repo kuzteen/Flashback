@@ -11,6 +11,8 @@
   import { ui } from './ui.svelte';
   import ToolsMenu from './ToolsMenu.svelte';
 
+  let { ondelete, deleting = false }: { ondelete: () => void; deleting?: boolean } = $props();
+
   const FORMATS: { value: ExportFormat; label: string; hint: 'ed.format.mp4' | 'ed.format.mov' }[] = [
     { value: 'mp4', label: 'MP4', hint: 'ed.format.mp4' },
     { value: 'mov', label: 'MOV', hint: 'ed.format.mov' }
@@ -68,6 +70,15 @@
 <div class="out">
   <ToolsMenu />
   <div class="right">
+    <button
+      class="sq danger"
+      aria-label={t('ed.deleteClip')}
+      data-tip={t('ed.deleteClip')}
+      disabled={deleting || !editorState.clip?.path}
+      onclick={ondelete}
+    >
+      <Icon name="trash" size={16} sw={2} />
+    </button>
     <WatermarkToggle />
     <button class="btn" onclick={onShare} disabled={busy}>
       <Icon name="share" size={16} />
@@ -139,6 +150,26 @@
   }
   .btn.open {
     background: var(--bg-2);
+  }
+  /* Mismo cuadrado de 38 px que la marca de agua; el rojo solo aparece al pasar el ratón. */
+  .sq {
+    width: 38px;
+    height: 38px;
+    display: grid;
+    place-items: center;
+    color: var(--text-2);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--r-sm);
+    transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+  }
+  .sq:disabled {
+    opacity: 0.5;
+  }
+  .sq.danger:hover:not(:disabled) {
+    color: var(--rec);
+    border-color: color-mix(in srgb, var(--rec) 45%, transparent);
+    background: color-mix(in srgb, var(--rec) 14%, var(--surface));
   }
   .export {
     position: relative;
