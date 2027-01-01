@@ -41,6 +41,7 @@
   import { displaySource, isScreenSource } from '$lib/clips';
   import { artSrc, ensureGameHero, gameHero } from '$lib/artwork.svelte';
   import { t } from '$lib/i18n.svelte';
+  import { discordRpc, loadDiscordRpc, setDiscordRpc } from '$lib/discord-rpc.svelte';
   import { installUiLog } from '$lib/ui-log';
   import { releaseWhenIdle } from '$lib/ui-release';
   import {
@@ -86,6 +87,7 @@
     .catch(() => {});
   let settingsOpen = $state(false);
   let gearSpin = $state(false);
+  loadDiscordRpc();
 
   const secondsLabel = (s: number) => BUFFER_OPTIONS.find((o) => o.seconds === s)?.label ?? `${s}s`;
 
@@ -432,6 +434,20 @@
     </nav>
 
     <div class="nav-bottom" inert={!!editorState.clip} use:pill={{ key: page.url.pathname, axis: 'y', selector: '.active' }}>
+      <!-- Rich Presence de un clic: la bolita azul (como la de actualización) dice si está activo. -->
+      <button
+        class="nav-item rpc-btn"
+        class:on={discordRpc.on}
+        aria-pressed={discordRpc.on}
+        aria-label={t('settings.discordRpc')}
+        use:sideTips.trigger={discordRpc.on ? t('nav.rpcOn') : t('nav.rpcOff')}
+        onclick={() => setDiscordRpc(!discordRpc.on)}
+      >
+        <span class="rpc-ico">
+          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>
+          <span class="rpc-dot"></span>
+        </span>
+      </button>
       <a
         class="nav-item settings-tab"
         class:active={isActive('/settings')}
@@ -732,6 +748,29 @@
     height: 22px;
     border-radius: 0 3px 3px 0;
     background: var(--accent);
+  }
+  .rpc-ico {
+    position: relative;
+    display: grid;
+    place-items: center;
+  }
+  /* Misma bolita que la de actualización del logo, en el azul de Discord y solo cuando el Rich Presence está activo. */
+  .rpc-dot {
+    position: absolute;
+    top: -2px;
+    right: -3px;
+    width: 9px;
+    height: 9px;
+    border-radius: 999px;
+    background: #5865f2;
+    box-shadow: 0 0 0 2px var(--base);
+    opacity: 0;
+    scale: 0.4;
+    transition: opacity 0.18s ease, scale 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .rpc-btn.on .rpc-dot {
+    opacity: 1;
+    scale: 1;
   }
   .nav-bottom {
     display: flex;

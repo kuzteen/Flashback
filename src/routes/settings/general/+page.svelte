@@ -14,6 +14,7 @@
     soundLabel,
     SOUND_OPTIONS
   } from '$lib/replay-sound.svelte';
+  import { discordRpc, loadDiscordRpc, setDiscordRpc } from '$lib/discord-rpc.svelte';
 
   type ToastPrefs = { enabled: boolean; saved: boolean; ready: boolean; recording: boolean; problems: boolean };
   type ToastTopic = Exclude<keyof ToastPrefs, 'enabled'>;
@@ -27,7 +28,6 @@
     { key: 'problems', labelKey: 'settings.toasts.problems' }
   ];
 
-  let discordRpc = $state(false);
   let customSound = $state<string | null>(null);
   let picking = $state(false);
   let trimDraft = $state<SoundDraft | null>(null);
@@ -35,11 +35,9 @@
   let autostart = $state(false);
   let toasts = $state<ToastPrefs>({ enabled: true, saved: true, ready: true, recording: true, problems: true });
 
+  loadDiscordRpc();
   invoke<boolean>('get_autostart')
     .then((v) => (autostart = v))
-    .catch(() => {});
-  invoke<boolean>('get_discord_rpc')
-    .then((v) => (discordRpc = v))
     .catch(() => {});
   invoke<string | null>('get_save_sound_name')
     .then((v) => (customSound = v))
@@ -54,11 +52,6 @@
       console.error('set_autostart', e);
       autostart = !on;
     });
-  }
-
-  function setDiscordRpc(on: boolean) {
-    discordRpc = on;
-    invoke('set_discord_rpc', { enabled: on }).catch(() => {});
   }
 
   async function pickSound() {
@@ -151,7 +144,7 @@
 
 <SettingGroup id="integrations" title={t('settings.group.integrations')}>
   <SettingRow title={t('settings.discordRpc')} desc={t('settings.discordRpc.desc')}>
-    <Switch checked={discordRpc} onchange={setDiscordRpc} label={t('settings.discordRpc')} />
+    <Switch checked={discordRpc.on} onchange={setDiscordRpc} label={t('settings.discordRpc')} />
   </SettingRow>
 </SettingGroup>
 
