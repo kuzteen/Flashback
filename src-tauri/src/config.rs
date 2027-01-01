@@ -216,6 +216,16 @@ pub fn set_discord_rpc(app: &tauri::AppHandle, on: bool) -> Result<(), String> {
     write_setting(app, "discord_rpc", serde_json::json!(on))
 }
 
+// Pantalla elegida para grabar (id del monitor, p. ej. \\.\DISPLAY1). Se guarda para que siga
+// elegida al volver a abrir la app; None es grabar el juego detectado.
+pub fn get_capture_monitor(app: &tauri::AppHandle) -> Option<String> {
+    read_setting(app, "capture_monitor")
+}
+
+pub fn set_capture_monitor(app: &tauri::AppHandle, monitor: Option<&str>) -> Result<(), String> {
+    write_setting(app, "capture_monitor", serde_json::json!(monitor))
+}
+
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum ToastTopic {

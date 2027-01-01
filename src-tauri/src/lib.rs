@@ -208,7 +208,8 @@ fn get_capture_monitor() -> Option<String> {
 }
 
 #[tauri::command]
-fn set_capture_monitor(monitor: Option<String>) {
+fn set_capture_monitor(app: tauri::AppHandle, monitor: Option<String>) {
+    let _ = config::set_capture_monitor(&app, monitor.as_deref());
     session::set_monitor(monitor);
 }
 
