@@ -5,7 +5,7 @@
   import { beginGesture, commit, editorState, endGesture, preview } from '$lib/editor-state.svelte';
   import type { OutputFormat } from '$lib/edit-model';
   import { ZOOM_MAX } from '$lib/frame-math';
-  import { OUTPUT_SIZES, sameSize, stretchOf } from '$lib/output-size';
+  import { OUTPUT_SIZES, isUpscale, sameSize, stretchOf } from '$lib/output-size';
   import { t } from '$lib/i18n.svelte';
   import { ui } from './ui.svelte';
 
@@ -93,13 +93,16 @@
           {t('ed.fmtOriginal')}
         </button>
         {#each OUTPUT_SIZES as s (s.label)}
+          {@const up = isUpscale(s, editorState.srcW, editorState.srcH)}
           <button
             role="radio"
             aria-checked={sameSize(stretch, s)}
             class:on={sameSize(stretch, s)}
+            data-tip={up ? t('ed.upscaleHint') : undefined}
+            data-tip-align="end"
             onclick={() => set({ kind: 'horizontal', width: s.width, height: s.height })}
           >
-            {s.label}
+            {up ? `${s.label} · ${t('ed.upscale')}` : s.label}
           </button>
         {/each}
       </div>
@@ -314,5 +317,11 @@
   .sizes button.on {
     color: var(--text-0);
     background: var(--bg-3);
+  }
+  /* El aviso de ampliación es más largo que el resto de tips del editor. */
+  .sizes button[data-tip]::after {
+    white-space: normal;
+    width: 220px;
+    text-align: left;
   }
 </style>

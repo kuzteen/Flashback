@@ -22,3 +22,21 @@ export function sameSize(
 ): boolean {
   return !!a && !!b && a.width === b.width && a.height === b.height;
 }
+
+// Un origen que no es 16:9 (4:3, 5:4…) se trata como estirado: al llevarlo a 16:9 también
+// cuenta si el ancho de salida supera el del clip.
+export function isStretchedSource(srcW: number, srcH: number): boolean {
+  if (srcW <= 0 || srcH <= 0) return false;
+  return Math.abs(srcW / srcH - 16 / 9) > 0.02;
+}
+
+// Ampliar: el alto de salida supera el del origen, o en un origen estirado también el ancho.
+export function isUpscale(
+  out: { width: number; height: number },
+  srcW: number,
+  srcH: number
+): boolean {
+  if (srcW <= 0 || srcH <= 0) return false;
+  if (out.height > srcH) return true;
+  return isStretchedSource(srcW, srcH) && out.width > srcW;
+}

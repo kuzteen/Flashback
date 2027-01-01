@@ -1,6 +1,6 @@
 <script lang="ts">
   import { untrack } from 'svelte';
-  import { beginGesture, commit, editorState, endGesture, preview, setDuration } from '$lib/editor-state.svelte';
+  import { beginGesture, commit, editorState, endGesture, preview, setDuration, setSourceSize } from '$lib/editor-state.svelte';
   import { outToSeg, setFraming } from '$lib/edit-model';
   import { contextInset, place, ZOOM_MAX, zoomOf } from '$lib/frame-math';
   import { stretchOf } from '$lib/output-size';
@@ -58,6 +58,7 @@
   function onLoaded() {
     srcW = video?.videoWidth ?? 0;
     srcH = video?.videoHeight ?? 0;
+    setSourceSize(srcW, srcH);
     setDuration((video?.duration || 0) * 1000);
     playback.onReady();
   }

@@ -36,6 +36,9 @@ type EditorState = {
   durationMs: number;
   frameTimes: number[];
   fps: number;
+  // Tamaño del vídeo de origen, el que da el propio elemento al cargar metadatos.
+  srcW: number;
+  srcH: number;
   edit: EditState;
   // Bloque seleccionado: destino de quitar, desactivar y de los tiradores de recorte.
   active: number;
@@ -54,6 +57,8 @@ function blank(): EditorState {
     frameTimes: [],
     // 0 = aún no se sabe: la cabecera muestra un guion y el paso de fotograma usa 30.
     fps: 0,
+    srcW: 0,
+    srcH: 0,
     edit: initialState(0),
     active: 0,
     canUndo: false,
@@ -188,6 +193,11 @@ function settle() {
 export function setDuration(ms: number) {
   editorState.durationMs = ms;
   settle();
+}
+
+export function setSourceSize(w: number, h: number) {
+  editorState.srcW = w;
+  editorState.srcH = h;
 }
 
 function resetAll() {
