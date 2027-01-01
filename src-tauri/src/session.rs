@@ -34,6 +34,9 @@ pub fn init(app: &AppHandle) {
         crate::appaudio::configure(&p.audio_mode, &p.audio_apps);
     }
     state().prefs = prefs.clone();
+    // La pantalla elegida sobrevive a cerrar la app, salvo que ese monitor ya no este conectado.
+    state().monitor = crate::config::get_capture_monitor(app)
+        .filter(|id| crate::capture::list_monitors().iter().any(|m| &m.id == id));
     let (tx, rx) = channel::<()>();
     let _ = POKE.set(tx);
     let handle = app.clone();
