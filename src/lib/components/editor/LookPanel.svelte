@@ -1,9 +1,8 @@
 <script lang="ts">
   import { onDestroy } from 'svelte';
-  import SidePanel from './SidePanel.svelte';
   import ValueInput from './ValueInput.svelte';
   import LookPresets from './LookPresets.svelte';
-  import LookPresetIcon from './LookPresetIcon.svelte';
+  import LookGlyph from './LookGlyph.svelte';
   import { beginGesture, commit, editorState, endGesture, preview } from '$lib/editor-state.svelte';
   import { NEUTRAL_LOOK, isNeutral, type Look } from '$lib/look';
   import { t } from '$lib/i18n.svelte';
@@ -13,18 +12,16 @@
   const look = $derived(editorState.edit.look);
   const neutral = $derived(isNeutral(look));
 
-  const ROWS: { key: keyof Look; label: string; min: number }[] = [
-    { key: 'brightness', label: 'ed.brightness', min: -100 },
-    { key: 'contrast', label: 'ed.contrast', min: -100 },
-    { key: 'saturation', label: 'ed.saturation', min: -100 },
-    { key: 'temperature', label: 'ed.temperature', min: -100 },
-    { key: 'sharpness', label: 'ed.sharpness', min: 0 },
+  const ROWS: { key: keyof Look; label: string; min: number; glyph: string }[] = [
+    { key: 'brightness', label: 'ed.brightness', min: -100, glyph: 'brightness' },
+    { key: 'contrast', label: 'ed.contrast', min: -100, glyph: 'contrast' },
+    { key: 'saturation', label: 'ed.saturation', min: -100, glyph: 'saturation' },
+    { key: 'temperature', label: 'ed.temperature', min: -100, glyph: 'temperature' },
+    { key: 'sharpness', label: 'ed.sharpness', min: 0, glyph: 'sharpness' },
   ];
 
   const withLook = (patch: Partial<Look>) => ({ ...editorState.edit, look: { ...look, ...patch } });
 
-  // Como el zoom del formato: arrastrar es un gesto (un paso al soltar) y el teclado da un paso
-  // por pulsación.
   let sliding = false;
   let presetsUi = $state<{ openSave: () => void } | null>(null);
 
@@ -49,7 +46,6 @@
 
   onDestroy(endSlide);
 
-  // Fila cuyo valor se está escribiendo a mano (clic derecho en el número o en el deslizador).
   let editing = $state<keyof Look | null>(null);
 
   function editValue(e: MouseEvent, key: keyof Look) {
@@ -66,7 +62,6 @@
     if (look[key] !== 0) commit(withLook({ [key]: 0 }));
   }
 
-  // Comparar solo tiene sentido con algo ajustado y el panel a la vista.
   $effect(() => {
     if (neutral || !ui.lookOpen) ui.compare = false;
   });
@@ -76,192 +71,262 @@
   }
 </script>
 
-<SidePanel side="left" open={ui.lookOpen} label={t('ed.look')} icon="wand" ontoggle={() => ui.toggleLook()}>
-  <div class="body">
-    <div class="top">
-      <div class="brand">
-        <span class="mark"><LookPresetIcon name="wand" size={16} /></span>
-        <h3 class="title">{t('ed.look')}</h3>
-      </div>
-      <button class="reset" disabled={neutral} onclick={resetAll}>{t('ed.lookReset')}</button>
-    </div>
-    <LookPresets bind:this={presetsUi} {look} onapply={(next) => commit({ ...editorState.edit, look: next })} />
-    {#if lookPresets.list.length > 0}<div class="rule"></div>{/if}
-    {#each ROWS as r (r.key)}
-      {@const v = Math.round(look[r.key] * 100)}
-      {@const position = (v - r.min) / (100 - r.min)}
-      {@const zero = -r.min / (100 - r.min)}
-      <label class="row">
-        <span class="rl">{t(r.label)}</span>
-        <span class="val">
-          <!-- svelte-ignore a11y_no_static_element_interactions -->
-          <span class="rv mono" class:set={v !== 0} class:hidden={editing === r.key} oncontextmenu={(e) => editValue(e, r.key)}
-            >{v}</span
-          >
-          {#if editing === r.key}
-            <ValueInput value={v} min={r.min} max={100} label={t(r.label)} ondone={(n) => typed(r.key, n)} />
-          {/if}
-        </span>
-        <input
-          class="fader"
-          class:signed={r.min < 0}
-          style:--fill-from={Math.min(zero, position)}
-          style:--fill-to={Math.max(zero, position)}
-          type="range"
-          min={r.min}
-          max="100"
-          step="1"
-          value={v}
-          onpointerdown={startSlide}
-          onpointerup={endSlide}
-          onpointercancel={endSlide}
-          onlostpointercapture={endSlide}
-          oninput={(e) => set(r.key, Number(e.currentTarget.value))}
-          ondblclick={() => reset(r.key)}
-          oncontextmenu={(e) => editValue(e, r.key)}
-        />
-      </label>
-    {/each}
-    <div class="rule"></div>
-    <div class="foot">
-      <button class="ghost" onclick={() => presetsUi?.openSave()}>{t('ed.lookPresetSave')}</button>
-      <button
-        class="ghost"
-        class:on={ui.compare}
-        aria-pressed={ui.compare}
-        disabled={neutral}
-        onclick={() => (ui.compare = !ui.compare)}
-      >
-        {t('ed.compareOriginal')}
+<aside class="panel" class:open={ui.lookOpen} aria-label={t('ed.look')}>
+  <div class="sheet">
+    {#if !ui.lookOpen}
+      <button class="wand" aria-label={t('ed.lookToggle')} aria-expanded="false" onclick={() => ui.toggleLook()}>
+        <LookGlyph name="wand" size={18} />
       </button>
-    </div>
+    {:else}
+      <div class="body">
+        <div class="head">
+          <button class="wand" aria-label={t('ed.lookToggle')} aria-expanded="true" onclick={() => ui.toggleLook()}>
+            <LookGlyph name="wand" size={18} />
+          </button>
+          <span class="title">{t('ed.look')}</span>
+          <button class="reset" onclick={resetAll}>{t('ed.lookReset')}</button>
+        </div>
+        <div class="rule"></div>
+        <LookPresets bind:this={presetsUi} {look} onapply={(next) => commit({ ...editorState.edit, look: next })} />
+        {#if lookPresets.list.length > 0}<div class="rule"></div>{/if}
+        <div class="sliders">
+          {#each ROWS as r (r.key)}
+            {@const v = Math.round(look[r.key] * 100)}
+            {@const signed = r.min < 0}
+            {@const pos = (v - r.min) / (100 - r.min)}
+            {@const trailLeft = signed ? Math.min(0.5, pos) : 0}
+            {@const trailW = signed ? Math.abs(pos - 0.5) : 0}
+            <div class="row">
+              <div class="meta">
+                <span class="name"><LookGlyph name={r.glyph} size={16} />{t(r.label)}</span>
+                <span class="val">
+                  <!-- svelte-ignore a11y_no_static_element_interactions -->
+                  <span class="rv" class:hidden={editing === r.key} oncontextmenu={(e) => editValue(e, r.key)}>{v}</span>
+                  {#if editing === r.key}
+                    <ValueInput value={v} min={r.min} max={100} label={t(r.label)} ondone={(n) => typed(r.key, n)} />
+                  {/if}
+                </span>
+              </div>
+              <div class="trackbox">
+                <span class="track" class:soft={!signed}></span>
+                {#if signed && trailW > 0}
+                  <span class="trail" style:left="{trailLeft * 100}%" style:width="{trailW * 100}%"></span>
+                {/if}
+                <span class="thumb" class:sharp={!signed} style:left="{pos * 100}%"><span class="bar"></span></span>
+                <input
+                  class="fader"
+                  type="range"
+                  min={r.min}
+                  max="100"
+                  step="1"
+                  value={v}
+                  aria-label={t(r.label)}
+                  onpointerdown={startSlide}
+                  onpointerup={endSlide}
+                  onpointercancel={endSlide}
+                  onlostpointercapture={endSlide}
+                  oninput={(e) => set(r.key, Number(e.currentTarget.value))}
+                  ondblclick={() => reset(r.key)}
+                  oncontextmenu={(e) => editValue(e, r.key)}
+                />
+              </div>
+            </div>
+          {/each}
+        </div>
+        <div class="rule"></div>
+        <div class="foot">
+          <button class="act" onclick={() => presetsUi?.openSave()}>{t('ed.lookPresetSave')}</button>
+          <button class="act" aria-pressed={ui.compare} disabled={neutral} onclick={() => (ui.compare = !ui.compare)}>
+            {t('ed.compareOriginal')}
+          </button>
+        </div>
+      </div>
+    {/if}
   </div>
-</SidePanel>
+</aside>
 
 <style>
-  .body {
+  .panel {
     position: relative;
+    flex: none;
+    width: 0;
+    min-width: 0;
+    z-index: 5;
+    transition: width 320ms cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  .panel.open {
+    width: 360px;
+  }
+  .sheet {
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: 360px;
+    pointer-events: none;
+    background: transparent;
+    clip-path: inset(0 calc(100% - 68px) 0 0);
+    transition: clip-path 320ms cubic-bezier(0.23, 1, 0.32, 1), background-color 180ms ease;
+  }
+  .open .sheet {
+    clip-path: inset(0);
+    background: #050505;
+    pointer-events: auto;
+  }
+  .wand {
+    position: absolute;
+    top: 24px;
+    left: 24px;
+    width: 44px;
+    height: 44px;
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    pointer-events: auto;
+    border: 1px solid #2a2a2a;
+    border-radius: 5px;
+    background: #222;
+  }
+  .open .wand {
+    position: static;
+  }
+  .body {
+    box-sizing: border-box;
+    width: 360px;
+    height: 100%;
+    padding: 24px;
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    min-width: 230px;
-    min-height: 100%;
+    gap: 18px;
+    overflow: hidden auto;
+    background: #050505;
+    color: #d6d6d6;
+    font-family: Inter, system-ui, sans-serif;
+    font-size: 14px;
+    line-height: normal;
   }
-  .top {
+  .head {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 8px;
-  }
-  .brand {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  .mark {
-    display: grid;
-    place-items: center;
-    width: 28px;
-    height: 28px;
-    color: var(--text-1);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    gap: 16px;
   }
   .title {
-    font-size: 11px;
+    flex: 1;
+    font-size: 14px;
+    color: #999;
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 1px;
     text-transform: uppercase;
-    color: var(--text-2);
   }
   .reset {
-    font-size: 12px;
-    color: var(--text-2);
-    transition: color 0.14s ease;
-  }
-  .reset:hover:not(:disabled) {
-    color: var(--text-0);
-  }
-  .reset:disabled {
-    opacity: 0.4;
-    cursor: default;
+    color: #ddd;
+    font: inherit;
+    font-size: 14px;
   }
   .rule {
     height: 1px;
-    background: var(--line);
+    background: #222;
+    flex: none;
+  }
+  .sliders {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
   }
   .row {
-    display: grid;
-    grid-template-columns: 1fr auto;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .meta {
+    display: flex;
+    justify-content: space-between;
+  }
+  .name {
+    display: flex;
     align-items: center;
-    row-gap: 6px;
-  }
-  .rl {
-    font-size: 12.5px;
-    color: var(--text-1);
-  }
-  .rv {
-    font-size: 11.5px;
-    color: var(--text-3);
-  }
-  .rv.set {
-    color: var(--text-0);
+    gap: 8px;
   }
   .val {
     position: relative;
-    display: inline-flex;
-    justify-content: flex-end;
+    color: #d6d6d6;
   }
   .rv.hidden {
     visibility: hidden;
   }
-  .row .fader {
-    grid-column: 1 / -1;
+  .trackbox {
+    position: relative;
+    height: 24px;
   }
-  .row .fader::-webkit-slider-runnable-track {
-    background:
-      linear-gradient(to right,
-        var(--text-3) 0,
-        var(--text-3) calc(12px + (100% - 24px) * var(--fill-to)),
-        transparent calc(12px + (100% - 24px) * var(--fill-to))),
-      var(--bg-3);
+  .track {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 8px;
+    height: 8px;
+    border-radius: 2px;
+    background: #262626;
   }
-  .row .fader.signed::-webkit-slider-runnable-track {
-    background:
-      linear-gradient(var(--text-3), var(--text-3)) center / 1px 6px no-repeat,
-      linear-gradient(to right,
-        transparent calc(12px + (100% - 24px) * var(--fill-from)),
-        var(--text-3) calc(12px + (100% - 24px) * var(--fill-from)),
-        var(--text-3) calc(12px + (100% - 24px) * var(--fill-to)),
-        transparent calc(12px + (100% - 24px) * var(--fill-to))),
-      var(--bg-3);
+  .track.soft {
+    border-radius: 4px;
+  }
+  .trail {
+    position: absolute;
+    top: 8px;
+    height: 8px;
+    background: rgba(168, 168, 168, 0.5);
+  }
+  .thumb {
+    position: absolute;
+    top: 3px;
+    width: 22px;
+    height: 18px;
+    margin-left: -11px;
+    border-radius: 5px;
+    background: #ececec;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .thumb.sharp {
+    margin-left: -7px;
+  }
+  .bar {
+    width: 9px;
+    height: 2px;
+    background: #222;
+  }
+  .fader {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    margin: 0;
+    opacity: 0;
+    cursor: pointer;
   }
   .foot {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-    margin-top: auto;
+    display: flex;
+    gap: 10px;
   }
-  .ghost {
-    height: 34px;
-    font-size: 12.5px;
-    color: var(--text-1);
-    border: 1px solid var(--line-strong);
-    border-radius: var(--r-sm);
-    transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
+  .act {
+    flex: 1;
+    height: 40px;
+    border-radius: 5px;
+    background: transparent;
+    border: 1px solid #333;
+    font: inherit;
+    font-size: 13px;
+    color: #ddd;
   }
-  .ghost:hover:not(:disabled) {
-    color: var(--text-0);
-    background: var(--bg-hover);
-  }
-  .ghost.on {
-    color: var(--text-0);
-    border-color: var(--accent);
-  }
-  .ghost:disabled {
+  .act:disabled {
     opacity: 0.4;
     cursor: default;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .panel,
+    .sheet {
+      transition: none;
+    }
   }
 </style>

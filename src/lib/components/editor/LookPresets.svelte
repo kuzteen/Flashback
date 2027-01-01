@@ -153,8 +153,9 @@
 
 {#if presets.length > 0}
   <div class="presets" bind:this={root}>
-    <h4 class="label">
-      {t('ed.lookPresets')}{#if active}<span class="dot"> · </span><span class="who">{active.name}</span>{/if}
+    <h4 class="presets-head">
+      <span>{t('ed.lookPresets')}</span>
+      {#if active}<span class="who">{active.name}</span>{/if}
     </h4>
 
     <div class="row" bind:this={rowEl}>
@@ -270,60 +271,58 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
   }
-  .label {
-    font-size: 11px;
+  .presets-head {
+    display: flex;
+    justify-content: space-between;
+    margin: 0;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: normal;
+    color: #999;
+  }
+  .presets-head span:first-child {
     font-weight: 600;
-    letter-spacing: 0.08em;
+    letter-spacing: 1px;
     text-transform: uppercase;
-    color: var(--text-2);
   }
   .who {
-    color: var(--text-1);
-    letter-spacing: 0.04em;
+    color: #999;
   }
   .row {
     display: flex;
     align-items: center;
-    gap: 6px;
+    gap: 8px;
   }
   .icons {
     display: flex;
     flex: 1;
     min-width: 0;
-    gap: 6px;
+    gap: 8px;
   }
   .tile {
-    display: grid;
-    place-items: center;
-    width: 34px;
-    height: 34px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
     flex: none;
-    color: var(--text-1);
-    background: var(--surface);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
-    transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
-  }
-  .tile:hover:not(:disabled) {
-    color: var(--text-0);
-    background: var(--bg-hover);
+    padding: 0;
+    color: #ddd;
+    background: #121212;
+    border: 1px solid transparent;
+    border-radius: 5px;
   }
   .tile.on {
-    color: var(--text-0);
-    border-color: var(--accent);
-  }
-  .tile:disabled {
-    opacity: 0.35;
-    cursor: default;
+    background: #222;
+    border-color: #ececec;
   }
   .more {
     margin-left: auto;
-  }
-  .more.open {
-    color: var(--text-0);
-    border-color: var(--line-strong);
+    background: transparent;
+    color: #999;
+    border: 0;
   }
   .menu {
     position: absolute;
@@ -335,10 +334,10 @@
     flex-direction: column;
     gap: 2px;
     padding: 5px;
-    background: var(--surface);
-    border: 1px solid var(--line-strong);
-    border-radius: var(--r-md);
-    box-shadow: var(--shadow-pop);
+    background: #121212;
+    border: 1px solid #222;
+    border-radius: 5px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   }
   .item {
     display: flex;
@@ -432,10 +431,12 @@
   .card {
     width: min(320px, calc(100vw - 40px));
     padding: 14px 14px 12px;
-    background: var(--bg-1);
-    border: 1px solid var(--line-strong);
-    border-radius: var(--r-md);
-    box-shadow: var(--shadow-dialog);
+    background: #050505;
+    border: 1px solid #222;
+    border-radius: 5px;
+    color: #d6d6d6;
+    font-family: Inter, system-ui, sans-serif;
+    line-height: normal;
   }
   .dlg {
     margin-bottom: 12px;
@@ -457,14 +458,14 @@
     height: 34px;
     padding: 0 10px;
     font-size: 13px;
-    color: var(--text-0);
-    background: var(--bg-0);
-    border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    color: #d6d6d6;
+    background: #121212;
+    border: 1px solid #222;
+    border-radius: 5px;
     outline: none;
   }
   .field input:focus {
-    border-color: var(--text-3);
+    border-color: #ececec;
   }
   .field input[aria-invalid='true'] {
     border-color: var(--rec);
@@ -490,18 +491,21 @@
     border-radius: var(--r-sm);
   }
   .ghost {
-    color: var(--text-1);
-    border: 1px solid var(--line-strong);
+    color: #ddd;
+    border: 1px solid #333;
+    border-radius: 5px;
+    background: transparent;
   }
   .ghost:hover {
-    color: var(--text-0);
-    background: var(--bg-hover);
+    color: #fff;
   }
   .primary {
-    color: var(--on-bright);
-    background: var(--bright);
+    color: #050505;
+    background: #ececec;
+    border: 0;
+    border-radius: 5px;
   }
   .primary:hover {
-    background: var(--accent-soft);
+    background: #fff;
   }
 </style>

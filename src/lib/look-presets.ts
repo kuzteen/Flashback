@@ -116,7 +116,7 @@ export function nextPresetName(list: LookPreset[], label: (n: number) => string)
 }
 
 // Cuántos iconos caben en la fila antes del botón que abre la lista completa.
-export function fittingPresetCount(rowWidth: number, button = 34, gap = 6, chevron = 34): number {
+export function fittingPresetCount(rowWidth: number, button = 36, gap = 8, chevron = 36): number {
   if (!(rowWidth > 0) || rowWidth <= chevron) return 0;
   const avail = rowWidth - chevron - gap;
   return Math.max(0, Math.floor((avail + gap) / (button + gap)));
