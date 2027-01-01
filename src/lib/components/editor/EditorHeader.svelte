@@ -6,7 +6,7 @@
   import { revealItemInDir } from '@tauri-apps/plugin-opener';
   import { runAction } from './actions';
 
-  let { onclose }: { onclose: () => void } = $props();
+  let { onclose, ondelete, deleting = false }: { onclose: () => void; ondelete: () => void; deleting?: boolean } = $props();
 
   const navIdx = $derived(clipOrder.list.findIndex((c) => c.id === editorState.clip?.id));
   const hasPrev = $derived(navIdx > 0);
@@ -94,6 +94,16 @@
     </button>
     <span class="sep"></span>
     <button
+      class="ib danger"
+      aria-label={t('ed.deleteClip')}
+      data-tip={t('ed.deleteClip')}
+      data-tip-pos="below"
+      disabled={deleting || !editorState.clip?.path}
+      onclick={ondelete}
+    >
+      <Icon name="trash" size={16} sw={2} />
+    </button>
+    <button
       class="ib"
       aria-label={t('ed.closeEditor')}
       data-tip={t('ed.closeEditor')}
@@ -136,6 +146,10 @@
   }
   .ib:disabled {
     opacity: 0.3;
+  }
+  .ib.danger:hover:not(:disabled) {
+    color: var(--rec);
+    background: color-mix(in srgb, var(--rec) 14%, transparent);
   }
   .meta {
     flex: 1;

@@ -81,6 +81,9 @@ let saved: SavedEdit | null | undefined;
 let settled = false;
 let gestureBefore: Step | null = null;
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
+let persistChain: Promise<void> = Promise.resolve();
+// Al borrar el clip no hay que reescribir el montaje: el índice se limpia con el archivo.
+let discarding = false;
 
 // El historial guarda copias planas: un proxy de Svelte cambiaría bajo sus pies.
 function snapshot(): EditState {
@@ -207,6 +210,19 @@ function resetAll() {
   saved = undefined;
   settled = false;
   gestureBefore = null;
+  discarding = false;
+}
+
+// Suelta el <video> y los <audio> para que Windows deje de tener el clip abierto.
+export function releaseEditorMedia() {
+  editorState.videoSrc = null;
+  editorState.tracks = [];
+}
+
+export async function discardPendingEdit() {
+  discarding = true;
+  cancelPersist();
+  await persistChain;
 }
 
 export function openEditor(clip: Clip) {
@@ -290,12 +306,17 @@ export async function flushEdit() {
 
 // El backend responde si el montaje quedó guardado o se borró por no editar nada: el badge de la
 // biblioteca se apaga con esa respuesta, en vez de quedarse encendido para el resto de la sesión.
-export async function persistEdit() {
+export function persistEdit(): Promise<void> {
+  persistChain = persistChain.then(writeEdit, writeEdit);
+  return persistChain;
+}
+
+async function writeEdit() {
   const path = editorState.clip?.path;
-  if (!path || editorState.durationMs <= 0 || !settled) return;
+  if (discarding || !path || editorState.durationMs <= 0 || !settled) return;
   try {
     const kept = await invoke<boolean>('save_clip_edit', { path, edit: toSaved(snapshot()) });
-    if (editorState.clip?.path === path) editorState.clip.edited = kept;
+    if (!discarding && editorState.clip?.path === path) editorState.clip.edited = kept;
   } catch (e) {
     console.error('save_clip_edit', e);
   }

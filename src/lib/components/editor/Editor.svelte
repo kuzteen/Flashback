@@ -1,6 +1,21 @@
 <script lang="ts">
   import Icon from '../Icon.svelte';
-  import { closeEditor, editorState, persistEdit } from '$lib/editor-state.svelte';
+  import { tick } from 'svelte';
+  import { invoke } from '@tauri-apps/api/core';
+  import {
+    closeEditor,
+    discardPendingEdit,
+    editorState,
+    openEditor,
+    persistEdit,
+    releaseEditorMedia
+  } from '$lib/editor-state.svelte';
+  import { clipHasEditsToDiscard, retryDelete, waitForMediaRelease } from '$lib/editor-delete';
+  import { confirmDeleteClip, confirmState } from '$lib/confirm.svelte';
+  import { refreshLibrary } from '$lib/library.svelte';
+  import { refreshPlaylists } from '$lib/playlists.svelte';
+  import { selected } from '$lib/selection.svelte';
+  import { exportTask } from '$lib/export-task.svelte';
   import { matchShortcut } from '$lib/shortcuts';
   import { shareState } from '$lib/share.svelte';
   import { t } from '$lib/i18n.svelte';
@@ -44,6 +59,8 @@
     if (ui.fs) ui.showFsCtrl();
   });
 
+  let deleting = $state(false);
+
   async function close() {
     playback.pause();
     if (ui.fs) await ui.setFs(false);
@@ -51,10 +68,37 @@
     closeEditor();
   }
 
+  async function deleteClip() {
+    const clip = editorState.clip;
+    if (!clip?.path || deleting || exportTask.phase === 'running') return;
+    const edited = clipHasEditsToDiscard(clip.edited, editorState.canUndo);
+    if (!(await confirmDeleteClip(clip.title, edited))) return;
+    deleting = true;
+    playback.pause();
+    if (ui.fs) await ui.setFs(false);
+    await discardPendingEdit();
+    releaseEditorMedia();
+    playback.reset();
+    await tick();
+    await waitForMediaRelease();
+    try {
+      await retryDelete(() => invoke('delete_clip', { path: clip.path }));
+      selected.delete(clip.id);
+      closeEditor();
+      await refreshLibrary();
+      await refreshPlaylists();
+    } catch (err) {
+      console.error('delete_clip', err);
+      if (editorState.clip?.id === clip.id) openEditor(clip);
+    } finally {
+      deleting = false;
+    }
+  }
+
   function onKey(e: KeyboardEvent) {
-    // Con el diálogo de compartir delante el editor no escucha; defaultPrevented cubre el Escape
-    // que el diálogo ya consumió.
-    if (shareState.clip || e.defaultPrevented) return;
+    // Con el diálogo de compartir o de confirmación delante el editor no escucha; defaultPrevented
+    // cubre el Escape que el diálogo ya consumió.
+    if (shareState.clip || confirmState.req || e.defaultPrevented) return;
     const el = e.target as HTMLElement | null;
     if (el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.isContentEditable)) return;
     if (e.key === 'Escape') {
@@ -99,7 +143,7 @@
 <svelte:document onmouseleave={() => ui.hideFsCtrl()} />
 
 <div class="ed" bind:this={root} tabindex="-1">
-  <EditorHeader onclose={close} />
+  <EditorHeader onclose={close} ondelete={deleteClip} deleting={deleting || exportTask.phase === 'running'} />
   <div class="middle">
     <LookPanel />
     <Viewer />
