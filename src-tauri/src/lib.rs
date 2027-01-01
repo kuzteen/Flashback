@@ -959,6 +959,70 @@ pub(crate) fn show_main(app: &tauri::AppHandle) {
     let _ = w.set_focus();
 }
 
+// El atajo de abrir es un interruptor: si Flashback ya está delante y con el foco, lo manda a la
+// bandeja; en cualquier otro caso (oculta, minimizada o detrás de otra ventana) la trae al frente.
+// El clic de la bandeja y una segunda instancia siguen llamando solo a show_main.
+pub(crate) fn toggle_main(app: &tauri::AppHandle) {
+    use tauri::Manager;
+    if let Some(w) = app.get_webview_window("main") {
+        let visible = w.is_visible().unwrap_or(false);
+        let minimized = w.is_minimized().unwrap_or(false);
+        if should_hide_on_open_shortcut(visible, minimized, main_is_foreground(&w)) {
+            hide_to_tray(&w);
+            return;
+        }
+    }
+    show_main(app);
+}
+
+fn should_hide_on_open_shortcut(visible: bool, minimized: bool, foreground: bool) -> bool {
+    visible && !minimized && foreground
+}
+
+// En Windows el foco del teclado suele estar en el hijo WebView2, no en la ventana de Tauri, así
+// que is_focused() puede decir que no aunque Flashback esté delante. Se mira el proceso de la
+// ventana en primer plano: si es el nuestro, el atajo debe ocultar.
+fn main_is_foreground(window: &tauri::WebviewWindow) -> bool {
+    #[cfg(target_os = "windows")]
+    {
+        if let Ok(hwnd) = window.hwnd() {
+            return hwnd_is_foreground(hwnd.0 as isize);
+        }
+    }
+    window.is_focused().unwrap_or(false)
+}
+
+#[cfg(target_os = "windows")]
+fn hwnd_is_foreground(hwnd: isize) -> bool {
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetAncestor, GetForegroundWindow, GetWindowThreadProcessId, GA_ROOT,
+    };
+    unsafe {
+        let fg = GetForegroundWindow();
+        if fg.0.is_null() {
+            return false;
+        }
+        let target = HWND(hwnd as *mut _);
+        if fg == target {
+            return true;
+        }
+        if GetAncestor(fg, GA_ROOT) == target {
+            return true;
+        }
+        let mut pid = 0u32;
+        GetWindowThreadProcessId(fg, Some(&mut pid));
+        pid != 0 && pid == std::process::id()
+    }
+}
+
+// Igual que el botón X: oculta la ventana, deja el replay en marcha y pide descargar la interfaz.
+fn hide_to_tray(window: &tauri::WebviewWindow) {
+    use tauri::Emitter;
+    let _ = window.hide();
+    let _ = window.emit("ui-release-request", ());
+}
+
 // La ventana no se crea desde tauri.conf.json ("create": false): con el autoarranque la app
 // empieza en la bandeja sin interfaz. Nace oculta (visible: false) para no parpadear.
 fn create_main(app: &tauri::AppHandle) -> Option<tauri::WebviewWindow> {
@@ -977,10 +1041,8 @@ fn create_main(app: &tauri::AppHandle) -> Option<tauri::WebviewWindow> {
     let handle = w.clone();
     w.on_window_event(move |event| {
         if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-            use tauri::Emitter;
             api.prevent_close();
-            let _ = handle.hide();
-            let _ = handle.emit("ui-release-request", ());
+            hide_to_tray(&handle);
         }
     });
     Some(w)
@@ -1254,5 +1316,14 @@ mod tests {
         assert_eq!(super::export_extension("mp4"), "mp4");
         assert_eq!(super::export_extension("avi"), "mp4");
         let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn open_shortcut_hides_only_when_flashback_is_in_front() {
+        assert!(super::should_hide_on_open_shortcut(true, false, true));
+        assert!(!super::should_hide_on_open_shortcut(false, false, false));
+        assert!(!super::should_hide_on_open_shortcut(true, true, false));
+        assert!(!super::should_hide_on_open_shortcut(true, false, false));
+        assert!(!super::should_hide_on_open_shortcut(true, true, true));
     }
 }

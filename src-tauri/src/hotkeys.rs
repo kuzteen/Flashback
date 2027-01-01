@@ -72,7 +72,7 @@ fn trigger(app: &AppHandle, action: Action, via: &str) {
     match action {
         Action::Open => {
             let handle = app.clone();
-            let _ = app.run_on_main_thread(move || crate::show_main(&handle));
+            let _ = app.run_on_main_thread(move || crate::toggle_main(&handle));
         }
         Action::Save => {
             let app = app.clone();
@@ -316,8 +316,8 @@ pub fn apply(app: &AppHandle, keys: &HotkeyPrefs) -> Vec<String> {
                 (Action::Save, false) => "save clip",
                 (Action::Record, true) => "grabación",
                 (Action::Record, false) => "recording",
-                (Action::Open, true) => "abrir Flashback",
-                (Action::Open, false) => "open Flashback",
+                (Action::Open, true) => "mostrar u ocultar Flashback",
+                (Action::Open, false) => "show/hide Flashback",
             };
             failed.push((accel.clone(), format!("{name} ({})", key_labels(accel).join(" + "))));
         }
