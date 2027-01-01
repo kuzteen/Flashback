@@ -377,6 +377,11 @@ const en: Record<string, string> = {
   'confirm.delete': 'Delete',
   'confirm.lookPresetDeleteTitle': 'Delete preset',
   'confirm.lookPresetDeleteOne': 'Delete the preset “{name}”?',
+  'confirm.clipDeleteTitle': 'Delete clip',
+  'confirm.clipDeleteOne': 'Delete “{name}”?',
+  'confirm.clipDeleteHint': 'The clip goes to the Recycle Bin. You can restore it from Windows.',
+  'confirm.clipDeleteEditedHint':
+    'Edits to this clip will be discarded. The clip goes to the Recycle Bin. You can restore it from Windows.',
 
   // Compartir
   'share.title': 'Share',
@@ -411,6 +416,7 @@ const en: Record<string, string> = {
   'ed.path': 'Path:',
   'ed.reset': 'Reset',
   'ed.closeEditor': 'Close editor',
+  'ed.deleteClip': 'Delete clip',
   'ed.preparingAudio': 'Preparing audio tracks…',
   'ed.trackSplitError': 'Could not separate the tracks: {error}',
   'ed.dragResize': 'Drag to resize',
@@ -897,6 +903,11 @@ const es: Record<string, string> = {
   'confirm.delete': 'Eliminar',
   'confirm.lookPresetDeleteTitle': 'Eliminar preajuste',
   'confirm.lookPresetDeleteOne': '¿Eliminar el preajuste “{name}”?',
+  'confirm.clipDeleteTitle': 'Borrar clip',
+  'confirm.clipDeleteOne': '¿Borrar “{name}”?',
+  'confirm.clipDeleteHint': 'El clip se envía a la Papelera de reciclaje. Puedes restaurarlo desde Windows.',
+  'confirm.clipDeleteEditedHint':
+    'Se descartan los cambios de este clip. El clip se envía a la Papelera de reciclaje. Puedes restaurarlo desde Windows.',
 
   'share.title': 'Compartir',
   'share.close': 'Cerrar',
@@ -928,6 +939,7 @@ const es: Record<string, string> = {
   'ed.path': 'Ruta:',
   'ed.reset': 'Reestablecer',
   'ed.closeEditor': 'Cerrar editor',
+  'ed.deleteClip': 'Borrar clip',
   'ed.preparingAudio': 'Preparando pistas de audio…',
   'ed.trackSplitError': 'No se pudieron separar las pistas: {error}',
   'ed.dragResize': 'Arrastrar para redimensionar',
