@@ -102,7 +102,7 @@
 </script>
 
 {#if name === 'wand'}
-  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="#d6d6d6" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+  <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
     <path d="M4 20L15 9"></path>
     <path opacity="0.4" d="M17 3v4M15 5h4M6 5v3M4.5 6.5h3M19 13v3M17.5 14.5h3"></path>
   </svg>

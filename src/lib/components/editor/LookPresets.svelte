@@ -21,6 +21,7 @@
     saveCurrentLookPreset,
   } from '$lib/look-presets.svelte';
   import { flip } from '$lib/flip';
+  let scrimDown = false;
 
   let { look, onapply }: { look: Look; onapply: (look: Look) => void } = $props();
 
@@ -202,7 +203,6 @@
               <button class="pick" role="option" aria-selected={active?.id === p.id} onclick={() => apply(p)}>
                 <LookPresetIcon name={p.icon} size={16} />
                 <span class="nm">{p.name}</span>
-                {#if active?.id === p.id}<LookPresetIcon name="check" size={15} />{/if}
               </button>
               <span class="acts">
                 <button class="icon" aria-label={t('ed.lookPresetRename')} onclick={() => startRename(p)}>
@@ -225,8 +225,11 @@
     class="scrim"
     use:portal
     role="presentation"
+    onpointerdown={(e) => (scrimDown = e.target === e.currentTarget)}
     onclick={(e) => {
-      if (e.target === e.currentTarget) cancelName();
+      // Solo cierra si el clic empezó y terminó en el fondo: arrastrar desde el campo y soltar fuera no cuenta.
+      if (scrimDown && e.target === e.currentTarget) cancelName();
+      scrimDown = false;
     }}
   >
     <div class="card" role="dialog" aria-modal="true" aria-label={t('ed.lookPresetSave')}>
@@ -253,7 +256,7 @@
               aria-label={t(`ed.lookIcon.${ic}`)}
               onclick={() => (icon = ic)}
             >
-              <LookPresetIcon name={ic} size={16} />
+              <LookPresetIcon name={ic} size={18} />
             </button>
           {/each}
         </div>
@@ -429,8 +432,8 @@
     background: var(--scrim);
   }
   .card {
-    width: min(320px, calc(100vw - 40px));
-    padding: 14px 14px 12px;
+    width: min(420px, calc(100vw - 40px));
+    padding: 24px 24px 20px;
     background: #050505;
     border: 1px solid #222;
     border-radius: 5px;
@@ -439,25 +442,25 @@
     line-height: normal;
   }
   .dlg {
-    margin-bottom: 12px;
-    font-size: 14px;
+    margin-bottom: 18px;
+    font-size: 16px;
     font-weight: 600;
     color: var(--text-0);
   }
   .field {
     display: flex;
     flex-direction: column;
-    gap: 6px;
-    margin-bottom: 12px;
+    gap: 8px;
+    margin-bottom: 18px;
   }
   .field span {
-    font-size: 12px;
+    font-size: 13px;
     color: var(--text-2);
   }
   .field input {
-    height: 34px;
-    padding: 0 10px;
-    font-size: 13px;
+    height: 40px;
+    padding: 0 12px;
+    font-size: 14px;
     color: #d6d6d6;
     background: #121212;
     border: 1px solid #222;
@@ -473,21 +476,21 @@
   .grid {
     display: grid;
     grid-template-columns: repeat(6, 1fr);
-    gap: 6px;
+    gap: 8px;
   }
   .grid .tile {
     width: 100%;
-    height: 32px;
+    height: 44px;
   }
   .dlg-acts {
     display: flex;
-    gap: 8px;
+    gap: 10px;
   }
   .ghost,
   .primary {
     flex: 1;
-    height: 34px;
-    font-size: 13px;
+    height: 40px;
+    font-size: 14px;
     border-radius: var(--r-sm);
   }
   .ghost {
