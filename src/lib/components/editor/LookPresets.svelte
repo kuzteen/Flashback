@@ -64,6 +64,16 @@
     node.select();
   }
 
+  // El panel lateral recorta con clip-path, así que un fixed dentro de él no cubre la ventana.
+  function portal(node: HTMLElement) {
+    document.body.appendChild(node);
+    return {
+      destroy() {
+        node.remove();
+      },
+    };
+  }
+
   export function openSave() {
     listOpen = false;
     renaming = null;
@@ -141,76 +151,78 @@
 
 <svelte:window onkeydown={onWinKey} />
 
-<div class="presets" bind:this={root}>
-  <h4 class="label">
-    {t('ed.lookPresets')}{#if active}<span class="dot"> · </span><span class="who">{active.name}</span>{/if}
-  </h4>
+{#if presets.length > 0}
+  <div class="presets" bind:this={root}>
+    <h4 class="label">
+      {t('ed.lookPresets')}{#if active}<span class="dot"> · </span><span class="who">{active.name}</span>{/if}
+    </h4>
 
-  <div class="row" bind:this={rowEl}>
-    <div class="icons">
-      {#each shown as p (p.id)}
-        <button
-          class="tile"
-          class:on={active?.id === p.id}
-          aria-label={p.name}
-          aria-pressed={active?.id === p.id}
-          onclick={() => apply(p)}
-        >
-          <LookPresetIcon name={p.icon} size={16} />
-        </button>
-      {/each}
+    <div class="row" bind:this={rowEl}>
+      <div class="icons">
+        {#each shown as p (p.id)}
+          <button
+            class="tile"
+            class:on={active?.id === p.id}
+            aria-label={p.name}
+            aria-pressed={active?.id === p.id}
+            onclick={() => apply(p)}
+          >
+            <LookPresetIcon name={p.icon} size={16} />
+          </button>
+        {/each}
+      </div>
+      <button
+        class="tile more"
+        class:open={listOpen}
+        aria-haspopup="listbox"
+        aria-expanded={listOpen}
+        aria-label={t('ed.lookPresetList')}
+        onclick={() => (listOpen = !listOpen)}
+      >
+        <LookPresetIcon name="chevron-down" size={16} />
+      </button>
     </div>
-    <button
-      class="tile more"
-      class:open={listOpen}
-      aria-haspopup="listbox"
-      aria-expanded={listOpen}
-      aria-label={t('ed.lookPresetList')}
-      disabled={presets.length === 0}
-      onclick={() => (listOpen = !listOpen)}
-    >
-      <LookPresetIcon name="chevron-down" size={16} />
-    </button>
+
+    {#if listOpen}
+      <div class="menu" role="listbox" aria-label={t('ed.lookPresets')} use:flip>
+        {#each presets as p (p.id)}
+          <div class="item" class:on={active?.id === p.id}>
+            {#if renaming === p.id}
+              <input
+                use:focusSelect
+                bind:value={draft}
+                maxlength={PRESET_NAME_MAX}
+                aria-label={t('ed.lookPresetName')}
+                aria-invalid={nameError}
+                onkeydown={(e) => onNameKey(e, 'rename')}
+              />
+              <button class="ok" onclick={commitRename}>{t('ed.lookPresetKeep')}</button>
+            {:else}
+              <button class="pick" role="option" aria-selected={active?.id === p.id} onclick={() => apply(p)}>
+                <LookPresetIcon name={p.icon} size={16} />
+                <span class="nm">{p.name}</span>
+                {#if active?.id === p.id}<LookPresetIcon name="check" size={15} />{/if}
+              </button>
+              <span class="acts">
+                <button class="icon" aria-label={t('ed.lookPresetRename')} onclick={() => startRename(p)}>
+                  <Icon name="rename" size={14} />
+                </button>
+                <button class="icon danger" aria-label={t('ed.lookPresetDelete')} onclick={() => remove(p.id, p.name)}>
+                  <Icon name="trash" size={14} sw={2} />
+                </button>
+              </span>
+            {/if}
+          </div>
+        {/each}
+      </div>
+    {/if}
   </div>
-
-  {#if listOpen}
-    <div class="menu" role="listbox" aria-label={t('ed.lookPresets')} use:flip>
-      {#each presets as p (p.id)}
-        <div class="item" class:on={active?.id === p.id}>
-          {#if renaming === p.id}
-            <input
-              use:focusSelect
-              bind:value={draft}
-              maxlength={PRESET_NAME_MAX}
-              aria-label={t('ed.lookPresetName')}
-              aria-invalid={nameError}
-              onkeydown={(e) => onNameKey(e, 'rename')}
-            />
-            <button class="ok" onclick={commitRename}>{t('ed.lookPresetKeep')}</button>
-          {:else}
-            <button class="pick" role="option" aria-selected={active?.id === p.id} onclick={() => apply(p)}>
-              <LookPresetIcon name={p.icon} size={16} />
-              <span class="nm">{p.name}</span>
-              {#if active?.id === p.id}<LookPresetIcon name="check" size={15} />{/if}
-            </button>
-            <span class="acts">
-              <button class="icon" aria-label={t('ed.lookPresetRename')} onclick={() => startRename(p)}>
-                <Icon name="rename" size={14} />
-              </button>
-              <button class="icon danger" aria-label={t('ed.lookPresetDelete')} onclick={() => remove(p.id, p.name)}>
-                <Icon name="trash" size={14} sw={2} />
-              </button>
-            </span>
-          {/if}
-        </div>
-      {/each}
-    </div>
-  {/if}
-</div>
+{/if}
 
 {#if saving}
   <div
     class="scrim"
+    use:portal
     role="presentation"
     onclick={(e) => {
       if (e.target === e.currentTarget) cancelName();
@@ -411,14 +423,14 @@
   .scrim {
     position: fixed;
     inset: 0;
-    z-index: 180;
+    z-index: 240;
     display: grid;
     place-items: center;
-    padding: 12px;
-    background: color-mix(in srgb, var(--base) 72%, transparent);
+    padding: 20px;
+    background: var(--scrim);
   }
   .card {
-    width: 100%;
+    width: min(320px, calc(100vw - 40px));
     padding: 14px 14px 12px;
     background: var(--bg-1);
     border: 1px solid var(--line-strong);
