@@ -195,11 +195,28 @@ pub async fn game_hero(
 // game_icon, para que el RPC enseñe exactamente el mismo arte que la app: primero el icono del
 // CDN de Discord y, si el juego no está en su lista, SteamGridDB pidiendo SOLO formatos web
 // (png/webp, porque Discord no renderiza los .ico) y por último la portada vertical de Steam.
+// Arte propio para el RPC de juegos cuyo icono de la lista de Discord se queda corto. VALORANT usa
+// el de su app nueva de Riot en Discord (el marco rojo que enseña dentro de partida), no el logo
+// plano de la lista.
+const RPC_ART_OVERRIDES: &[(&str, &str)] = &[(
+    "valorant",
+    "https://cdn.discordapp.com/app-assets/1443350165678198935/1514484181319811163.png",
+)];
+
+pub fn rpc_art_override(name: &str) -> Option<&'static str> {
+    RPC_ART_OVERRIDES
+        .iter()
+        .find(|(game, _)| name.trim().eq_ignore_ascii_case(game))
+        .map(|(_, url)| *url)
+}
 pub async fn game_art_url(
     app: &tauri::AppHandle,
     name: &str,
     steam_appid: Option<u32>,
 ) -> Option<String> {
+    if let Some(url) = rpc_art_override(name) {
+        return Some(url.to_string());
+    }
     // Sin descargar nada: el RPC solo necesita una URL pública, y esta ya lo es.
     let list_art = crate::detect::art_for(app, name).await;
     if let Some(url) = list_art.as_ref().and_then(|a| a.icon_url.clone()) {
@@ -515,6 +532,12 @@ pub fn prune_search_cache(dir: &std::path::Path, max_age: std::time::Duration) {
 mod search_cache_tests {
     use super::*;
     use std::time::{Duration, SystemTime};
+
+    #[test]
+    fn valorant_uses_the_new_riot_presence_art() {
+        assert!(rpc_art_override("VALORANT").unwrap().contains("1514484181319811163"));
+        assert!(rpc_art_override("Counter-Strike 2").is_none());
+    }
 
     #[test]
     fn a_new_discord_icon_hash_gets_a_new_cache_file() {
