@@ -13,7 +13,7 @@
 
 <style>
   .caps { display: inline-flex; align-items: center; gap: 5px; }
-  .plus { font-size: 11px; color: var(--text-3); line-height: 1; text-box: trim-both cap alphabetic; }
+  .plus { font-size: var(--fs-11); color: var(--text-3); line-height: 1; text-box: trim-both cap alphabetic; }
   .cap {
     display: inline-flex;
     align-items: center;
@@ -22,7 +22,7 @@
     height: 22px;
     padding: 0 6px;
     font-family: inherit;
-    font-size: 11px;
+    font-size: var(--fs-11);
     font-weight: 600;
     letter-spacing: 0.03em;
     line-height: 1;

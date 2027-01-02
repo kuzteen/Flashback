@@ -77,7 +77,7 @@
     gap: 8px;
     height: 36px;
     padding: 0 12px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-1);
     background: var(--surface);
     border: 1px solid var(--line);
@@ -117,17 +117,17 @@
     align-items: center;
     gap: 12px;
     padding: 7px 10px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     text-align: left;
     color: var(--text-1);
-    border-radius: 6px;
+    border-radius: var(--r-sm);
   }
   .item:hover {
     color: var(--text-0);
   }
   .menu > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: 6px;
+    border-radius: var(--r-sm);
   }
   .item.danger .lbl {
     color: var(--rec);
@@ -152,7 +152,7 @@
     display: inline-grid;
     place-items: center;
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: var(--fs-11);
     color: var(--text-0);
     background: var(--bg-2);
     border: 1px solid var(--line-strong);
@@ -161,7 +161,7 @@
   }
   .or,
   .none {
-    font-size: 11px;
+    font-size: var(--fs-11);
     color: var(--text-3);
   }
 </style>

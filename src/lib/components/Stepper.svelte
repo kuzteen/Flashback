@@ -81,7 +81,7 @@
     min-width: 140px;
     height: 34px;
     padding: 0 3px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-0);
     background: var(--bg-0);
     border: 1px solid var(--line);
@@ -102,7 +102,7 @@
     justify-content: center;
     width: 26px;
     height: 26px;
-    border-radius: 4px;
+    border-radius: var(--r-sm);
     color: var(--text-2);
     cursor: pointer;
     transition: color 0.12s ease, background 0.12s ease;

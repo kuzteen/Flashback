@@ -240,7 +240,7 @@
     </button>
     <span class="selcount mono">{t('sel.count', { n: String(selected.size) })}</span>
     <button class="selbtn" onclick={() => openClipEdit(selectedPaths)}>
-      <Icon name="rename" size={16} sw={2} />
+      <Icon name="pencil-fill" size={16} />
       {t('sel.edit')}
     </button>
     <div class="pl-dd" bind:this={plEl}>
@@ -288,7 +288,7 @@
     gap: 12px;
     padding: 28px 0 16px;
     color: var(--text-2);
-    font-size: 13px;
+    font-size: var(--fs-13);
   }
   .load-more-btn {
     display: inline-flex;
@@ -311,8 +311,8 @@
     gap: 14px;
   }
   h1 {
-    font-size: 22px;
-    font-weight: 650;
+    font-size: var(--fs-22);
+    font-weight: 600;
     letter-spacing: -0.01em;
   }
   .empty {
@@ -332,11 +332,11 @@
     mask: url('/flashback-mono.svg') center / contain no-repeat;
   }
   .empty p {
-    font-size: 14px;
+    font-size: var(--fs-14);
     color: var(--text-2);
   }
   .empty .hint {
-    font-size: 11.5px;
+    font-size: var(--fs-12);
     color: var(--text-3);
   }
 
@@ -361,7 +361,7 @@
     height: 22px;
     display: grid;
     place-items: center;
-    border-radius: 6px;
+    border-radius: var(--r-sm);
     color: var(--text-2);
     border: 1px solid var(--line-strong);
     transition: background 0.14s ease, border-color 0.14s ease, color 0.14s ease;
@@ -377,7 +377,7 @@
   }
 
   .selcount {
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     color: var(--text-1);
     margin-right: 4px;
   }
@@ -386,9 +386,9 @@
     align-items: center;
     gap: 7px;
     padding: 7px 12px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-1);
-    border-radius: 8px;
+    border-radius: var(--r-sm);
     transition: background 0.12s ease, color 0.12s ease;
   }
   .selbtn:hover {
@@ -396,7 +396,7 @@
   }
   .selbar > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: 8px;
+    border-radius: var(--r-sm);
   }
   .selbar > :global(.slide-pill[data-tone='danger']) {
     background: color-mix(in srgb, var(--rec) 12%, transparent);

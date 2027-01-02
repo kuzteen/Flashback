@@ -2,6 +2,8 @@
   import { untrack } from 'svelte';
   import ValueInput from './ValueInput.svelte';
   import Icon from '../Icon.svelte';
+  import MorphTip from '../MorphTip.svelte';
+  import { TipGroup } from '$lib/morph-tip.svelte';
   import { beginGesture, commit, editorState, endGesture, preview } from '$lib/editor-state.svelte';
   import type { OutputFormat } from '$lib/edit-model';
   import { ZOOM_MAX } from '$lib/frame-math';
@@ -10,6 +12,7 @@
   import { ui } from './ui.svelte';
 
   const format = $derived(editorState.edit.format);
+  const soonTips = new TipGroup('left');
   const stretch = $derived(stretchOf(format));
 
   // Cada cambio de formato es un paso de deshacer; elegir el que ya está no ensucia el historial.
@@ -84,6 +87,10 @@
     <!-- One toggle for both states: it glides and grows into the header slot and follows the panel's scroll. -->
     <button class="toggle" style:translate={scrollY ? `0 ${-scrollY}px` : null} aria-label={t('ed.format')} aria-expanded={ui.formatOpen} onclick={() => ui.toggleFormat()}>
       <Icon name="crop" size={18} />
+    </button>
+    <!-- Subtítulos: aún en desarrollo. Con aria-disabled y no disabled, para que el globo siga saliendo al pasar el ratón. -->
+    <button class="soon" aria-disabled="true" aria-label={t('ed.captionsSoon')} use:soonTips.trigger={t('ed.captionsSoon')}>
+      <Icon name="captions" size={18} />
     </button>
     {#if shown}
       <div class="body" class:leaving onscroll={(e) => (scrollY = e.currentTarget.scrollTop)}>
@@ -206,6 +213,7 @@
     {/if}
   </div>
 </aside>
+<MorphTip group={soonTips} />
 
 <style>
   .panel {
@@ -227,7 +235,7 @@
     transition: background-color 220ms ease 140ms;
   }
   .sheet.solid {
-    background: #050505;
+    background: var(--base);
     pointer-events: auto;
     transition: background-color 180ms ease;
   }
@@ -264,6 +272,31 @@
     background: var(--bg-hover);
     transition: top 320ms var(--panel-ease), right 320ms var(--panel-ease), width 320ms var(--panel-ease),
       height 320ms var(--panel-ease), color 140ms ease, background-color 180ms ease;
+  }
+  .soon {
+    position: absolute;
+    top: 56px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    pointer-events: auto;
+    cursor: default;
+    color: var(--text-3);
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    border: 1px solid transparent;
+    border-radius: var(--r-sm);
+    transition: opacity 160ms ease;
+  }
+  .soon > :global(svg) {
+    opacity: 0.5;
+  }
+  .open .soon {
+    opacity: 0;
+    pointer-events: none;
   }
   .toggle-slot {
     width: 44px;
@@ -341,10 +374,10 @@
     overflow: hidden auto;
     overscroll-behavior: contain;
     scrollbar-width: none;
-    background: #050505;
-    color: #d6d6d6;
-    font-family: Inter, system-ui, sans-serif;
-    font-size: 14px;
+    background: var(--base);
+    color: var(--text-1);
+    font-family: var(--font-ui);
+    font-size: var(--fs-14);
     line-height: normal;
   }
   .body::-webkit-scrollbar {
@@ -356,27 +389,28 @@
     gap: 16px;
   }
   .reset {
-    color: #ddd;
+    color: var(--text-1);
     font: inherit;
-    font-size: 14px;
+    font-size: var(--fs-14);
     transition: color 160ms ease;
   }
   .reset:disabled {
-    color: #555;
+    color: var(--text-3);
+    opacity: 0.4;
     cursor: default;
   }
   .title {
     flex: 1;
     text-align: right;
-    font-size: 14px;
-    color: #999;
+    font-size: var(--fs-14);
+    color: var(--text-2);
     font-weight: 600;
     letter-spacing: 1px;
     text-transform: uppercase;
   }
   .rule {
     height: 1px;
-    background: #222;
+    background: var(--bg-2);
     flex: none;
   }
   .group {
@@ -387,8 +421,8 @@
   .label {
     display: flex;
     justify-content: space-between;
-    font-size: 12px;
-    color: #999;
+    font-size: var(--fs-12);
+    color: var(--text-2);
     font-weight: 600;
     letter-spacing: 1px;
     text-transform: uppercase;
@@ -406,19 +440,19 @@
     justify-content: center;
     gap: 10px;
     padding: 0;
-    color: #999;
-    background: #121212;
+    color: var(--text-2);
+    background: var(--surface);
     border: 1px solid transparent;
-    border-radius: 5px;
+    border-radius: var(--r-md);
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
   .tile:hover {
-    color: #ddd;
+    color: var(--text-1);
   }
   .tile.on {
-    color: #ddd;
-    background: #222;
-    border-color: #ececec;
+    color: var(--text-1);
+    background: var(--bg-2);
+    border-color: var(--accent);
   }
   .shape {
     border: 2px solid currentColor;
@@ -437,7 +471,7 @@
     height: 32px;
   }
   .name {
-    font-size: 13px;
+    font-size: var(--fs-13);
   }
   .sizes {
     display: flex;
@@ -452,27 +486,27 @@
     gap: 8px;
     padding: 0 12px;
     font: inherit;
-    font-size: 13px;
-    color: #999;
+    font-size: var(--fs-13);
+    color: var(--text-2);
     background: transparent;
     border: 1px solid transparent;
-    border-radius: 5px;
+    border-radius: var(--r-sm);
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
   .sizes button:hover {
-    color: #ddd;
-    background: #121212;
+    color: var(--text-1);
+    background: var(--surface);
   }
   .sizes button.on {
-    color: #ddd;
-    background: #222;
-    border-color: #ececec;
+    color: var(--text-1);
+    background: var(--bg-2);
+    border-color: var(--accent);
   }
   .badge {
     padding: 2px 6px;
-    font-size: 11px;
-    color: #999;
-    background: #1a1a1a;
+    font-size: var(--fs-11);
+    color: var(--text-2);
+    background: var(--bg-1);
     border-radius: 4px;
   }
   /* El aviso de ampliación es más largo que el resto de tips del editor. */
@@ -489,20 +523,20 @@
   .seg button {
     height: 40px;
     font: inherit;
-    font-size: 13px;
-    color: #999;
-    background: #121212;
+    font-size: var(--fs-13);
+    color: var(--text-2);
+    background: var(--surface);
     border: 1px solid transparent;
-    border-radius: 5px;
+    border-radius: var(--r-sm);
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
   .seg button:hover {
-    color: #ddd;
+    color: var(--text-1);
   }
   .seg button.on {
-    color: #ddd;
-    background: #222;
-    border-color: #ececec;
+    color: var(--text-1);
+    background: var(--bg-2);
+    border-color: var(--accent);
   }
   .row {
     display: flex;
@@ -515,7 +549,7 @@
   }
   .val {
     position: relative;
-    color: #d6d6d6;
+    color: var(--text-1);
   }
   .zv.hidden {
     visibility: hidden;
@@ -531,14 +565,14 @@
     top: 8px;
     height: 8px;
     border-radius: 2px;
-    background: #262626;
+    background: var(--bg-2);
   }
   .trail {
     position: absolute;
     left: 0;
     top: 8px;
     height: 8px;
-    background: rgba(168, 168, 168, 0.5);
+    background: color-mix(in srgb, var(--text-2) 50%, transparent);
   }
   .thumb {
     position: absolute;
@@ -547,7 +581,7 @@
     height: 18px;
     margin-left: -11px;
     border-radius: 5px;
-    background: #ececec;
+    background: var(--accent);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -556,7 +590,7 @@
   .bar {
     width: 9px;
     height: 2px;
-    background: #222;
+    background: var(--bg-2);
   }
   .fader {
     position: absolute;
@@ -568,9 +602,9 @@
   }
   .note {
     margin: 0;
-    font-size: 12px;
+    font-size: var(--fs-12);
     line-height: 1.45;
-    color: #777;
+    color: var(--text-3);
   }
   @media (prefers-reduced-motion: reduce) {
     .panel,

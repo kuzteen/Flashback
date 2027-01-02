@@ -190,12 +190,11 @@
         onclick={onCopy}
       >
         <span class="copy-icon" aria-hidden="true">
-          <svg class="ic ic-copy" viewBox="0 0 16 16">
-            <rect x="5.25" y="5.25" width="8.5" height="8.5" rx="1.75" />
-            <path d="M10.75 5.25V3.75a1.5 1.5 0 0 0-1.5-1.5h-5.5a1.5 1.5 0 0 0-1.5 1.5v5.5a1.5 1.5 0 0 0 1.5 1.5h1.5" />
+          <svg class="ic ic-copy" viewBox="0 0 24 24">
+            <path fill="currentColor" stroke="none" d="M1.67 1.67H17.33V5.33H5.33V17.33H1.67ZM6.67 6.67H22.33V22.33H6.67Z" />
           </svg>
-          <svg class="ic ic-check" viewBox="0 0 16 16">
-            <path d="M3.5 8.25l3 3 6-6.5" />
+          <svg class="ic ic-check" viewBox="0 0 24 24">
+            <path stroke-width="2.6" stroke-linejoin="miter" d="M4.67 12.5 8.67 16.8 19.6 6.5" />
           </svg>
         </span>
         <span class="words" style:width={copyW ? `${copied ? copiedW : copyW}px` : undefined} aria-hidden="true">
@@ -229,7 +228,7 @@
     padding: 18px 20px 16px;
     background: var(--bg-1);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-md);
+    border-radius: var(--r-lg);
     box-shadow: var(--shadow-dialog);
   }
   /* El contenedor solo recibe el foco para capturar el teclado, no es un control: sin anillo. */
@@ -264,7 +263,7 @@
   /* Encabezado de cada bloque del diálogo (tamaño y arrastre): mismo estilo para los dos. */
   .section {
     margin-bottom: 8px;
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     text-align: center;
     color: var(--text-2);
   }
@@ -277,7 +276,7 @@
   }
   .size {
     height: 36px;
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     color: var(--text-1);
     border: 1px solid var(--line);
     border-radius: var(--r-sm);
@@ -291,7 +290,7 @@
   .size.on {
     color: var(--on-accent);
     border-color: transparent;
-    font-weight: 560;
+    font-weight: 500;
   }
   .sizes > :global(.slide-pill) {
     background: var(--accent);
@@ -324,7 +323,7 @@
     text-align: center;
   }
   .pitch-sub {
-    font-size: 12px;
+    font-size: var(--fs-12);
     line-height: 1.35;
     color: var(--text-2);
   }
@@ -378,7 +377,7 @@
     right: 8px;
     z-index: 2;
     padding: 4px 9px;
-    font-size: 11.5px;
+    font-size: var(--fs-12);
     color: var(--text-0);
     background: rgba(0, 0, 0, 0.62);
     border-radius: 999px;
@@ -417,12 +416,12 @@
     }
   }
   .veil-title {
-    font-size: 15px;
+    font-size: var(--fs-14);
     font-weight: 600;
     color: var(--text-0);
   }
   .veil-sub {
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--text-1);
   }
   .track {
@@ -441,7 +440,7 @@
   .cancel {
     margin-top: 10px;
     padding: 6px 14px;
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--text-1);
     background: rgba(0, 0, 0, 0.45);
     border: 1px solid var(--line-strong);
@@ -463,7 +462,7 @@
     height: 36px;
     margin-top: 14px;
     padding: 0 14px 0 12px;
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     font-weight: 500;
     color: var(--text-1);
     background: var(--bg-0);
@@ -541,7 +540,7 @@
   }
   .error {
     margin-top: 12px;
-    font-size: 12px;
+    font-size: var(--fs-12);
     line-height: 1.4;
     color: var(--rec-text);
   }

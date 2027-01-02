@@ -73,12 +73,12 @@
     translate: 0 -50%;
     height: 22px;
     padding: 0 6px;
-    font-size: 11.5px;
+    font-size: var(--fs-12);
     text-align: right;
     color: var(--text-0);
     background: var(--field);
     border: 1px solid var(--line-strong);
-    border-radius: 4px;
+    border-radius: var(--r-sm);
     outline: none;
   }
   .value-input.center {

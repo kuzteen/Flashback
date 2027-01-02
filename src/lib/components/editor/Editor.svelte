@@ -265,7 +265,7 @@
     max-width: 260px;
     padding: 6px 10px;
     font-family: var(--font-ui);
-    font-size: 12px;
+    font-size: var(--fs-12);
     font-weight: 400;
     line-height: 1.3;
     letter-spacing: 0;
@@ -274,7 +274,7 @@
     color: var(--text-1);
     background: var(--bg-0);
     border: 1px solid var(--line-strong);
-    border-radius: 7px;
+    border-radius: var(--r-md);
     box-shadow: var(--shadow-float);
     opacity: 0;
     visibility: hidden;
@@ -309,7 +309,7 @@
     transform: translateX(-50%);
     z-index: 120;
     padding: 8px 14px;
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--text-0);
     background: var(--bg-2);
     border: 1px solid var(--line-strong);
@@ -325,7 +325,7 @@
     align-items: center;
     gap: 10px;
     padding: 9px 12px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-0);
     background: var(--glass);
     backdrop-filter: blur(12px);
@@ -341,7 +341,7 @@
     color: var(--accent);
   }
   .shot button {
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     color: var(--text-2);
     text-decoration: underline;
   }

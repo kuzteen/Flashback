@@ -99,7 +99,7 @@
     right: 9px;
     bottom: 7px;
     padding-left: 6px;
-    font-size: 10.5px;
+    font-size: var(--fs-11);
     color: var(--text-3);
     background: var(--bg-0);
     pointer-events: none;

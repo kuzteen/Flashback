@@ -70,8 +70,8 @@
     margin-bottom: 26px;
   }
   h1 {
-    font-size: 22px;
-    font-weight: 650;
+    font-size: var(--fs-22);
+    font-weight: 600;
     letter-spacing: -0.01em;
   }
   .ctrl {
@@ -80,7 +80,7 @@
     gap: 7px;
     height: 36px;
     padding: 0 13px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-1);
     background: var(--surface);
     border: 1px solid var(--line);
@@ -101,11 +101,11 @@
     color: var(--text-3);
   }
   .empty p {
-    font-size: 14px;
+    font-size: var(--fs-14);
     color: var(--text-2);
   }
   .empty .hint {
-    font-size: 11.5px;
+    font-size: var(--fs-12);
     color: var(--text-3);
   }
 </style>

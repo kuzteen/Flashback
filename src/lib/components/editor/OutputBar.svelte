@@ -134,8 +134,8 @@
     gap: 8px;
     height: 38px;
     padding: 0 16px;
-    font-size: 13.5px;
-    font-weight: 560;
+    font-size: var(--fs-13);
+    font-weight: 500;
     color: var(--text-0);
     background: var(--surface);
     border: 1px solid var(--line-strong);
@@ -194,7 +194,7 @@
   }
   .menu-title {
     padding: 6px 10px 8px;
-    font-size: 11.5px;
+    font-size: var(--fs-12);
     color: var(--text-3);
   }
   .item {
@@ -203,10 +203,10 @@
     align-items: center;
     gap: 12px;
     padding: 9px 10px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     text-align: left;
     color: var(--text-1);
-    border-radius: 6px;
+    border-radius: var(--r-sm);
   }
   .item:hover {
     color: var(--text-0);
@@ -217,10 +217,10 @@
   }
   .menu > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: 6px;
+    border-radius: var(--r-sm);
   }
   .fmt {
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     font-weight: 600;
     color: var(--text-0);
   }

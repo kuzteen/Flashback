@@ -143,10 +143,10 @@
     gap: 10px;
     width: 100%;
     padding: 8px 10px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-1);
     text-align: left;
-    border-radius: 6px;
+    border-radius: var(--r-sm);
     transition: background 0.12s ease, color 0.12s ease;
   }
   .picker button:hover {
@@ -161,7 +161,7 @@
   }
   .rows > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: 6px;
+    border-radius: var(--r-sm);
   }
   .cover {
     flex: none;
@@ -186,7 +186,7 @@
     height: 16px;
     display: grid;
     place-items: center;
-    border-radius: 4px;
+    border-radius: var(--r-sm);
     color: transparent;
     border: 1px solid var(--line-strong);
     transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
@@ -206,12 +206,12 @@
   }
   .n {
     flex: none;
-    font-size: 11px;
+    font-size: var(--fs-11);
     color: var(--text-3);
   }
   .none {
     padding: 8px 10px;
-    font-size: 12.5px;
+    font-size: var(--fs-13);
     color: var(--text-3);
   }
   /* El icono ocupa los 20 px de la portada de las filas de arriba: así el texto de todas las
@@ -223,11 +223,11 @@
   .new-input {
     width: 100%;
     padding: 8px 10px;
-    font-size: 13px;
+    font-size: var(--fs-13);
     color: var(--text-0);
     background: var(--bg-0);
     border: 1px solid var(--accent);
-    border-radius: 6px;
+    border-radius: var(--r-sm);
     outline: none;
   }
   .new-input::placeholder {

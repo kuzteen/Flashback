@@ -26,6 +26,8 @@ export class TipGroup {
   fresh = $state(true);
 
   readonly side: TipSide;
+  // Espera antes de abrir desde cerrado; ya abierto, pasar a un vecino cambia el texto al momento.
+  private readonly openDelay: number;
   private current: HTMLElement | null = null;
   // Botón pulsado: su globo no vuelve hasta que el ratón sale de él. Al abrir un panel el botón
   // cambia de sitio y el globo se quedaría apuntando a donde estaba.
@@ -33,8 +35,9 @@ export class TipGroup {
   private openTimer: ReturnType<typeof setTimeout> | undefined;
   private closeTimer: ReturnType<typeof setTimeout> | undefined;
 
-  constructor(side: TipSide) {
+  constructor(side: TipSide, openDelay = OPEN_INTENT) {
     this.side = side;
+    this.openDelay = openDelay;
   }
 
   private show(el: HTMLElement, label: string, delay: boolean) {
@@ -55,7 +58,7 @@ export class TipGroup {
       this.open = true;
       window.addEventListener('scroll', this.hideNow, true);
     };
-    if (delay) this.openTimer = setTimeout(go, OPEN_INTENT);
+    if (delay) this.openTimer = setTimeout(go, this.openDelay);
     else go();
   }
 

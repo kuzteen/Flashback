@@ -165,7 +165,7 @@
 <style>
   .hint {
     margin: 12px 2px 0;
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--text-2);
   }
   .hint :global(strong) {
@@ -185,7 +185,7 @@
     min-width: 132px;
     height: 34px;
     padding: 0 8px;
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--text-1);
     background: var(--bg-0);
     border: 1px solid var(--line);
@@ -222,7 +222,7 @@
   }
   .warn {
     margin-top: 3px;
-    font-size: 12px;
+    font-size: var(--fs-12);
     color: var(--rec-text);
   }
 </style>
