@@ -240,7 +240,7 @@
     </button>
     <span class="selcount mono">{t('sel.count', { n: String(selected.size) })}</span>
     <button class="selbtn" onclick={() => openClipEdit(selectedPaths)}>
-      <Icon name="rename" size={16} sw={2} />
+      <Icon name="pencil-fill" size={16} />
       {t('sel.edit')}
     </button>
     <div class="pl-dd" bind:this={plEl}>

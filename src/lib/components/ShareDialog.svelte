@@ -190,12 +190,11 @@
         onclick={onCopy}
       >
         <span class="copy-icon" aria-hidden="true">
-          <svg class="ic ic-copy" viewBox="0 0 16 16">
-            <rect x="5.25" y="5.25" width="8.5" height="8.5" rx="1.75" />
-            <path d="M10.75 5.25V3.75a1.5 1.5 0 0 0-1.5-1.5h-5.5a1.5 1.5 0 0 0-1.5 1.5v5.5a1.5 1.5 0 0 0 1.5 1.5h1.5" />
+          <svg class="ic ic-copy" viewBox="0 0 24 24">
+            <path fill="currentColor" stroke="none" d="M1.67 1.67H17.33V5.33H5.33V17.33H1.67ZM6.67 6.67H22.33V22.33H6.67Z" />
           </svg>
-          <svg class="ic ic-check" viewBox="0 0 16 16">
-            <path d="M3.5 8.25l3 3 6-6.5" />
+          <svg class="ic ic-check" viewBox="0 0 24 24">
+            <path stroke-width="2.6" stroke-linejoin="miter" d="M4.67 12.5 8.67 16.8 19.6 6.5" />
           </svg>
         </span>
         <span class="words" style:width={copyW ? `${copied ? copiedW : copyW}px` : undefined} aria-hidden="true">

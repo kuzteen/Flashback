@@ -432,7 +432,7 @@
 
 
       <span class="when mono">
-        <Icon name="clock" size={13} sw={2} />{formatRelative(clip.createdAt)}
+        <Icon name="clock" size={13} />{formatRelative(clip.createdAt)}
         {#if fresh && compact}
           <span class="dot">•</span>
           <span class="fresh-inline"><Icon name="bolt" size={12} />{t('pl.recentlyAdded')}</span>
@@ -476,7 +476,7 @@
           use:flip
           use:hoverPill={{ axis: 'y' }}
         >
-          <button role="menuitem" onclick={editClip}><Icon name="rename" size={16} sw={2} /> {t('card.editClip')}</button>
+          <button role="menuitem" onclick={editClip}><Icon name="pencil-fill" size={16} /> {t('card.editClip')}</button>
           {#if playlistId}
             <button role="menuitem" onclick={removeFromThis}><Icon name="minus" size={16} sw={2} /> {t('card.removeFromPlaylist')}</button>
           {/if}
@@ -501,7 +501,7 @@
             {t('pl.addTo')}
             <Icon name="chevron-down" size={13} sw={2.2} />
           </button>
-          <button role="menuitem" onclick={openLocation}><Icon name="folder-open" size={16} sw={2} /> {t('card.openLocation')}</button>
+          <button role="menuitem" onclick={openLocation}><Icon name="open-location" size={16} sw={2} /> {t('card.openLocation')}</button>
           <div class="sep"></div>
           <button role="menuitem" class="danger" data-tone="danger" use:hold={{ onconfirm: deleteClip, onhint: (on) => (deleteHint = on) }}>
             <span class="hold-fill"></span>

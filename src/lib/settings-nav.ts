@@ -28,7 +28,7 @@ export const SETTINGS_SECTIONS = [
   { slug: 'shortcuts', icon: 'keyboard-fill', labelKey: 'settings.nav.shortcuts', subs: [] },
   {
     slug: 'storage',
-    icon: 'folder-open',
+    icon: 'storage-fill',
     labelKey: 'settings.nav.storage',
     subs: [
       { id: 'clips', labelKey: 'settings.group.clips' },
