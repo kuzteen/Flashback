@@ -110,7 +110,9 @@ export const hoverPill: Action<HTMLElement, HoverPillOpts | undefined> = (node, 
     if (target && target.closest('[data-pill]') === node && !target.matches(':disabled')) {
       if (target === current) return;
       const box = (part && target.querySelector<HTMLElement>(part)) || target;
-      p.moveTo(box, current !== null);
+      // Salta sin deslizarse: al mover el ratón rápido, el deslizamiento se reiniciaba a medias
+      // y el fondo se estiraba entre opciones.
+      p.moveTo(box, false);
       current = target;
     } else {
       const other = hit.closest('button, a, input, [role="menu"]');

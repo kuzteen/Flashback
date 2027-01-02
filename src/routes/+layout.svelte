@@ -60,7 +60,8 @@
     { href: '/', icon: 'clips-fill', labelKey: 'clips.title' },
     { href: '/playlists', icon: 'folder-fill', labelKey: 'nav.playlists' }
   ];
-  const sideTips = new TipGroup('right');
+  // Un segundo: el nombre sale solo si te quedas encima, no al pasar rápido.
+  const sideTips = new TipGroup('right', 1000);
 
   const isActive = (href: string) =>
     href === '/' ? page.url.pathname === '/' : page.url.pathname.startsWith(href);
@@ -497,7 +498,7 @@
               {/if}
             {/key}
             <span class="cap-icon" style:background={editorFrame ? 'transparent' : null}>
-              <Icon name="editor" size={20} />
+              <Icon name="clips-fill" size={20} />
             </span>
             <span class="cap-text">
               <span class="cap-label">{t('cap.inEditor')}</span>

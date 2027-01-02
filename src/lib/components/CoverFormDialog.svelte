@@ -245,12 +245,9 @@
   <div
     class="backdrop"
     role="presentation"
-    onclick={(e) => {
-      if (e.target !== e.currentTarget) return;
-      if (cropUrl) closeCrop();
-      else oncancel();
-    }}
   >
+    <!-- Sin cierre al hacer click fuera: crear o editar una colección (y el recorte de la
+      portada) solo se cierra con Cancelar o Escape, para no perder lo escrito por error. -->
     <div class="card" role="dialog" aria-modal="true" aria-label={title}>
       <h2 class="modal-title title">{cropUrl ? t('pl.cropTitle') : title}</h2>
 

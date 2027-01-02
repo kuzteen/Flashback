@@ -2,6 +2,8 @@
   import { untrack } from 'svelte';
   import ValueInput from './ValueInput.svelte';
   import Icon from '../Icon.svelte';
+  import MorphTip from '../MorphTip.svelte';
+  import { TipGroup } from '$lib/morph-tip.svelte';
   import { beginGesture, commit, editorState, endGesture, preview } from '$lib/editor-state.svelte';
   import type { OutputFormat } from '$lib/edit-model';
   import { ZOOM_MAX } from '$lib/frame-math';
@@ -10,6 +12,7 @@
   import { ui } from './ui.svelte';
 
   const format = $derived(editorState.edit.format);
+  const soonTips = new TipGroup('left');
   const stretch = $derived(stretchOf(format));
 
   // Cada cambio de formato es un paso de deshacer; elegir el que ya está no ensucia el historial.
@@ -84,6 +87,10 @@
     <!-- One toggle for both states: it glides and grows into the header slot and follows the panel's scroll. -->
     <button class="toggle" style:translate={scrollY ? `0 ${-scrollY}px` : null} aria-label={t('ed.format')} aria-expanded={ui.formatOpen} onclick={() => ui.toggleFormat()}>
       <Icon name="crop" size={18} />
+    </button>
+    <!-- Subtítulos: aún en desarrollo. Con aria-disabled y no disabled, para que el globo siga saliendo al pasar el ratón. -->
+    <button class="soon" aria-disabled="true" aria-label={t('ed.captionsSoon')} use:soonTips.trigger={t('ed.captionsSoon')}>
+      <Icon name="captions" size={18} />
     </button>
     {#if shown}
       <div class="body" class:leaving onscroll={(e) => (scrollY = e.currentTarget.scrollTop)}>
@@ -206,6 +213,7 @@
     {/if}
   </div>
 </aside>
+<MorphTip group={soonTips} />
 
 <style>
   .panel {
@@ -264,6 +272,31 @@
     background: var(--bg-hover);
     transition: top 320ms var(--panel-ease), right 320ms var(--panel-ease), width 320ms var(--panel-ease),
       height 320ms var(--panel-ease), color 140ms ease, background-color 180ms ease;
+  }
+  .soon {
+    position: absolute;
+    top: 56px;
+    right: 12px;
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    pointer-events: auto;
+    cursor: default;
+    color: var(--text-3);
+    background: var(--glass);
+    backdrop-filter: blur(12px);
+    border: 1px solid transparent;
+    border-radius: var(--r-sm);
+    transition: opacity 160ms ease;
+  }
+  .soon > :global(svg) {
+    opacity: 0.5;
+  }
+  .open .soon {
+    opacity: 0;
+    pointer-events: none;
   }
   .toggle-slot {
     width: 44px;
