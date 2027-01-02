@@ -85,7 +85,7 @@
     color: var(--text-0);
     background: var(--bg-0);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: border-color 0.14s ease;
     user-select: none;
   }

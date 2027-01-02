@@ -74,7 +74,7 @@
     background: var(--glass);
     backdrop-filter: blur(12px);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: color 140ms ease, background-color 180ms ease, border-color 180ms ease;
   }
   .right .toggle { left: auto; right: 12px; }

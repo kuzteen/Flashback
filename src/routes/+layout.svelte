@@ -458,7 +458,7 @@
         onclick={() => setDiscordRpc(!discordRpc.on)}
       >
         <span class="rpc-ico">
-          <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>
+          <svg viewBox="0 0 24 24" width="21" height="21" fill="currentColor" aria-hidden="true"><path d="M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z"/></svg>
           <span class="rpc-dot"></span>
         </span>
       </button>
@@ -888,7 +888,7 @@
     z-index: 0;
     background-size: cover;
     background-position: center;
-    filter: blur(1px) brightness(0.7);
+    filter: blur(2px) brightness(0.85);
     mask-image: linear-gradient(to right, transparent 0%, #000 14%, #000 72%, transparent 100%);
     animation: frame-in 0.34s ease-out both;
   }
@@ -986,7 +986,7 @@
     padding: 8px;
     background: var(--surface);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-md);
+    border-radius: calc(var(--r-xl) + 3px);
     box-shadow: var(--shadow-pop);
     z-index: 50;
     animation: cap-in 0.14s ease-out;
@@ -1011,7 +1011,7 @@
     align-items: center;
     gap: 11px;
     padding: 9px 10px;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     color: var(--text-1);
     text-align: left;
     transition: background 0.12s ease, color 0.12s ease;
@@ -1021,7 +1021,7 @@
   }
   .cap-menu > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
   }
   .cap-opt.on {
     color: var(--text-0);
@@ -1200,7 +1200,7 @@
     color: var(--text-1);
     background: var(--field);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     white-space: nowrap;
   }
   .pill.combo {
@@ -1240,12 +1240,13 @@
     display: inline-flex;
     align-items: center;
     gap: 12px;
-    padding: 10px 18px;
+    height: 44px;
+    padding: 0 18px;
     font-size: var(--fs-13);
     color: var(--text-1);
     background: var(--field);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     cursor: pointer;
     white-space: nowrap;
     transition: color 0.15s ease, border-color 0.15s ease;
@@ -1305,7 +1306,7 @@
     padding: 13px;
     background: var(--surface);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-md);
+    border-radius: calc(var(--r-md) + 14px);
     box-shadow: var(--shadow-pop);
     z-index: 60;
     animation: qset-in 0.14s ease-out;
@@ -1360,6 +1361,7 @@
   }
 
   .recpill {
+    height: 44px;
     background: var(--field);
     transition: background 0.16s ease, border-color 0.16s ease;
   }
@@ -1464,7 +1466,7 @@
   .upd-btn {
     padding: 9px 16px;
     font-size: var(--fs-13);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     cursor: pointer;
     transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   }

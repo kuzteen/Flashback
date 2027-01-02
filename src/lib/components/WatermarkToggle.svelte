@@ -91,7 +91,7 @@
     color: var(--text-3);
     background: var(--surface);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
   }
   .wm-toggle:hover {
@@ -135,7 +135,7 @@
     padding: 8px;
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: var(--r-md);
+    border-radius: calc(var(--r-xl) - 1px);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
   }
   .wm-pop-inner::after {

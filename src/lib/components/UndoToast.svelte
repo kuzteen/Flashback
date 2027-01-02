@@ -129,7 +129,7 @@
     font-weight: 600;
     color: var(--on-bright);
     background: var(--bright);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: background 0.14s ease;
   }
   .act:hover {
@@ -141,7 +141,7 @@
     width: 28px;
     height: 28px;
     color: var(--text-2);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: color 0.12s ease, background 0.12s ease;
   }
   .x:hover {

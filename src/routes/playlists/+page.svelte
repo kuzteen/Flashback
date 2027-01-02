@@ -84,7 +84,7 @@
     color: var(--text-1);
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: color 0.15s ease, border-color 0.15s ease;
   }
   .ctrl:hover {

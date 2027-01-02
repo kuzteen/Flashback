@@ -178,7 +178,7 @@
     padding: 5px;
     background: var(--surface);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-md);
+    border-radius: var(--r-xl);
     box-shadow: var(--shadow-pop);
   }
   .ctx button {
@@ -186,14 +186,14 @@
     font-size: var(--fs-13);
     text-align: left;
     color: var(--text-1);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
   }
   .ctx button:hover {
     color: var(--text-0);
   }
   .ctx > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
   }
   .ctx > :global(.slide-pill[data-tone='danger']) {
     background: color-mix(in srgb, var(--rec) 12%, transparent);

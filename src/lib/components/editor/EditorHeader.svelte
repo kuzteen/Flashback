@@ -127,7 +127,7 @@
     display: grid;
     place-items: center;
     color: var(--text-1);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: color 0.14s ease, background 0.14s ease;
   }
   .ib:hover:not(:disabled) {

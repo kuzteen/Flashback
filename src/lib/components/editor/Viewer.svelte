@@ -402,7 +402,7 @@
     color: var(--text-1);
     background: var(--bg-2);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
   }
   .prep.err {
     color: var(--rec);

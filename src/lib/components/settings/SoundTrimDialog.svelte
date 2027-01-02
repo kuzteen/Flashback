@@ -289,7 +289,7 @@
     margin-top: 18px;
     background: var(--bg-0);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     touch-action: none;
     user-select: none;
   }
@@ -314,7 +314,7 @@
     top: -1px;
     bottom: -1px;
     border: 1px solid var(--accent);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     background: color-mix(in srgb, var(--accent) 9%, transparent);
     outline: none;
   }
@@ -381,7 +381,7 @@
     padding: 0 10px 0 8px;
     font-size: var(--fs-13);
     color: var(--text-1);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: color 0.14s ease, background 0.14s ease;
   }
   .listen:hover {
@@ -427,7 +427,7 @@
     color: var(--text-1);
     background: var(--bg-0);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
   }
   .btn:hover {

@@ -279,7 +279,7 @@
     font-size: var(--fs-13);
     color: var(--text-1);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     cursor: pointer;
     transition: color 0.18s ease 0.06s, background 0.14s ease, border-color 0.14s ease;
   }
@@ -294,7 +294,7 @@
   }
   .sizes > :global(.slide-pill) {
     background: var(--accent);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
   }
   .sizes:has(.size.on:hover) > :global(.slide-pill) {
     background: var(--accent-deep);
@@ -444,7 +444,7 @@
     color: var(--text-1);
     background: rgba(0, 0, 0, 0.45);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     cursor: pointer;
     transition: color 0.14s ease, border-color 0.14s ease;
   }
@@ -467,7 +467,7 @@
     color: var(--text-1);
     background: var(--bg-0);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: color 0.15s ease, background 0.15s ease, scale 0.15s ease;
   }
   .copy:hover:not(:disabled) {

@@ -201,7 +201,7 @@
     background: var(--glass);
     backdrop-filter: blur(12px);
     border: 1px solid transparent;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     z-index: 2;
     /* Closing: waits for the blocks to start leaving, then glides back to the corner. */
     transition: top 320ms var(--panel-ease) 160ms, left 320ms var(--panel-ease) 160ms, width 320ms var(--panel-ease) 160ms,
@@ -438,7 +438,7 @@
   .act {
     flex: 1;
     height: 40px;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     background: transparent;
     border: 1px solid var(--bg-3);
     font: inherit;

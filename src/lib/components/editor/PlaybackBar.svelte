@@ -175,7 +175,7 @@
   }
   .bar.shown, .bar:has(.rail:focus-visible) { opacity: 1; pointer-events: auto; translate: 0 0; }
   .bar.fullscreen { position: fixed; left: 40px; right: 40px; bottom: 22px; z-index: 10000; }
-  .bar.overlay { padding: 0 10px; border-radius: var(--r-sm); background: rgba(12,12,14,0.72); }
+  .bar.overlay { padding: 0 10px; border-radius: var(--r-md); background: rgba(12,12,14,0.72); }
   .time { min-width: 58px; color: var(--text-0); font-size: var(--fs-11); text-shadow: 0 1px 3px #000; font-variant-numeric: tabular-nums; }
   .fullscreen .time { min-width: 64px; font-size: var(--fs-12); }
   .time.end { text-align: right; }
@@ -193,7 +193,7 @@
   .hover-time {
     position: absolute; bottom: calc(100% + 4px); padding: 4px 8px; font-size: var(--fs-12);
     color: var(--text-0); white-space: nowrap; background: var(--glass);
-    border: 1px solid var(--line); border-radius: var(--r-sm); pointer-events: none;
+    border: 1px solid var(--line); border-radius: var(--r-md); pointer-events: none;
   }
   @media (prefers-reduced-motion: reduce) { .bar, .track, .knob { transition: none; } }
 </style>

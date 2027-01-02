@@ -313,7 +313,7 @@
     color: var(--text-0);
     background: var(--bg-2);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     box-shadow: var(--shadow-float);
   }
   .shot {

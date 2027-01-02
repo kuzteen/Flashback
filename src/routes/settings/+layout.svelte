@@ -187,7 +187,7 @@
     font-size: var(--fs-14);
     font-weight: 500;
     color: var(--text-2);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: background 0.15s ease, color 0.18s ease 0.06s;
   }
   .snav > a:hover {
@@ -267,7 +267,7 @@
     color: var(--text-1);
     background: var(--bg-2);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: background 0.15s ease, color 0.15s ease, opacity 0.15s ease;
   }
   .pane :global(.btn:hover:not(:disabled)) {

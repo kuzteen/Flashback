@@ -217,7 +217,7 @@
     color: var(--text-0);
     background: var(--bg-0);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     text-align: left;
     transition: border-color 0.14s ease;
   }
@@ -254,7 +254,7 @@
     padding: 5px;
     background: var(--surface);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-md);
+    border-radius: var(--r-xl);
     box-shadow: var(--shadow-pop);
     z-index: 70;
   }
@@ -266,7 +266,7 @@
     font-size: var(--fs-13);
     text-align: left;
     color: var(--text-1);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: background 0.13s ease, color 0.13s ease;
   }
   .dd-item:hover {
@@ -274,7 +274,7 @@
   }
   .dd-menu > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
   }
   .dd-tag {
     flex-shrink: 0;
@@ -321,7 +321,7 @@
     width: 30px;
     height: 30px;
     color: var(--text-2);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: background 0.13s ease, color 0.13s ease;
   }
   .remove:hover {

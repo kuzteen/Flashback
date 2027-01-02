@@ -189,7 +189,7 @@
     color: var(--text-1);
     background: var(--bg-0);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
   }
   /* Recortada a la altura de la mayúscula: sin descendentes, el hueco que la fuente les reserva la

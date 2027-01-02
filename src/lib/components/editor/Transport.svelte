@@ -103,7 +103,7 @@
     display: grid;
     place-items: center;
     color: var(--text-2);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: color 0.14s ease, background 0.14s ease;
   }
   .tb:hover {
@@ -119,7 +119,7 @@
     display: grid;
     place-items: center;
     color: var(--text-0);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: background 0.14s ease, transform 0.12s ease;
   }
   .play:hover {
@@ -143,7 +143,7 @@
     background: var(--glass-soft);
     backdrop-filter: blur(20px) saturate(140%);
     border: 1px solid var(--line);
-    border-radius: var(--r-lg);
+    border-radius: calc(var(--r-md) + 8px);
     box-shadow:
       inset 0 1px 0 var(--glass-edge),
       0 18px 48px -12px rgba(0, 0, 0, 0.6);
@@ -157,7 +157,7 @@
   .float .tb {
     width: 40px;
     height: 40px;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     color: var(--text-1);
   }
   .float .play {

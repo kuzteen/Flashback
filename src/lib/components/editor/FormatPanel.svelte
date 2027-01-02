@@ -253,7 +253,7 @@
     background: var(--glass);
     backdrop-filter: blur(12px);
     border: 1px solid transparent;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     z-index: 2;
     /* Closing: waits for the blocks to start leaving, then glides back to the corner. */
     transition: top 320ms var(--panel-ease) 160ms, right 320ms var(--panel-ease) 160ms, width 320ms var(--panel-ease) 160ms,
@@ -288,7 +288,7 @@
     background: var(--glass);
     backdrop-filter: blur(12px);
     border: 1px solid transparent;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: opacity 160ms ease;
   }
   .soon > :global(svg) {
@@ -490,7 +490,7 @@
     color: var(--text-2);
     background: transparent;
     border: 1px solid transparent;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
   .sizes button:hover {
@@ -527,7 +527,7 @@
     color: var(--text-2);
     background: var(--surface);
     border: 1px solid transparent;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
   }
   .seg button:hover {

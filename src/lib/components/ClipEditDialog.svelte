@@ -270,7 +270,7 @@ async function save(cover: CoverChange) {
     padding: 5px;
     background: var(--surface);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-md);
+    border-radius: var(--r-xl);
     box-shadow: var(--shadow-pop);
     z-index: 10;
   }
@@ -282,7 +282,7 @@ async function save(cover: CoverChange) {
     font-size: var(--fs-13);
     text-align: left;
     color: var(--text-1);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
   }
   .result:hover,
   .result.active {

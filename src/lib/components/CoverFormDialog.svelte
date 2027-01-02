@@ -492,7 +492,7 @@
     padding: 5px;
     background: var(--surface);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-md);
+    border-radius: var(--r-xl);
     box-shadow: var(--shadow-pop);
     z-index: 10;
   }
@@ -505,7 +505,7 @@
     font-size: var(--fs-13);
     color: var(--text-1);
     text-align: left;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: background 0.12s ease, color 0.12s ease;
   }
   .cover-menu button :global(svg) {
@@ -615,7 +615,7 @@
     color: var(--text-0);
     background: var(--bg-0);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     outline: none;
     resize: none;
     transition: border-color 0.14s ease;
@@ -680,7 +680,7 @@
     color: var(--text-1);
     background: var(--bg-0);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: color 0.14s ease, background 0.14s ease, border-color 0.14s ease;
   }
   .btn:hover {

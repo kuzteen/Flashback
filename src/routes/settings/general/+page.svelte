@@ -171,7 +171,7 @@
     color: var(--on-bright);
     background: var(--bright);
     border: 1px solid transparent;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: background 0.15s ease, transform 0.1s ease, opacity 0.15s ease;
   }
   .play-btn:hover:not(:disabled) {

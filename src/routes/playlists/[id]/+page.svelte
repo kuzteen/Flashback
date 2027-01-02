@@ -342,7 +342,7 @@
     color: var(--text-2);
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: color 0.15s ease, border-color 0.15s ease;
   }
   .back:hover {
@@ -500,7 +500,7 @@
     padding: 7px 12px;
     font-size: var(--fs-13);
     color: var(--text-1);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: background 0.12s ease, color 0.12s ease;
   }
   .selbtn:hover {
@@ -508,7 +508,7 @@
   }
   .selbar > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
   }
   .selbar > :global(.slide-pill[data-tone='danger']) {
     background: color-mix(in srgb, var(--rec) 12%, transparent);

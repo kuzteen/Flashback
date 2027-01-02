@@ -315,7 +315,7 @@
     color: var(--text-1);
     background: var(--surface);
     border: 1px solid transparent;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
   }
   .tile.on {
     background: var(--bg-2);
@@ -339,7 +339,7 @@
     padding: 5px;
     background: var(--surface);
     border: 1px solid var(--bg-2);
-    border-radius: var(--r-md);
+    border-radius: var(--r-xl);
     box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
   }
   .item {
@@ -347,7 +347,7 @@
     align-items: center;
     gap: 4px;
     min-height: 32px;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
   }
   .item.on {
     background: var(--bg-3);
@@ -410,7 +410,7 @@
     color: var(--text-0);
     background: var(--bg-0);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     outline: none;
   }
   .ok {
@@ -464,7 +464,7 @@
     color: var(--text-1);
     background: var(--surface);
     border: 1px solid var(--bg-2);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     outline: none;
   }
   .field input:focus {
@@ -491,12 +491,12 @@
     flex: 1;
     height: 40px;
     font-size: var(--fs-14);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
   }
   .ghost {
     color: var(--text-1);
     border: 1px solid var(--bg-3);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     background: transparent;
   }
   .ghost:hover {
@@ -506,7 +506,7 @@
     color: var(--on-accent);
     background: var(--accent);
     border: 0;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
   }
   .primary:hover {
     background: var(--accent-soft);

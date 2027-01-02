@@ -146,7 +146,7 @@
     font-size: var(--fs-13);
     color: var(--text-1);
     text-align: left;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: background 0.12s ease, color 0.12s ease;
   }
   .picker button:hover {
@@ -161,7 +161,7 @@
   }
   .rows > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
   }
   .cover {
     flex: none;
@@ -227,7 +227,7 @@
     color: var(--text-0);
     background: var(--bg-0);
     border: 1px solid var(--accent);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     outline: none;
   }
   .new-input::placeholder {

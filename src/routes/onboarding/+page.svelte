@@ -631,7 +631,7 @@
   .range-wrap > span { min-width: 34px; text-align: right; }
   .outline-btn {
     padding: 8px 12px; font-size: var(--fs-12); color: var(--text-1); background: var(--bg-0);
-    border: 1px solid var(--line-strong); border-radius: var(--r-sm);
+    border: 1px solid var(--line-strong); border-radius: var(--r-md);
     transition: color 140ms ease, background 140ms ease;
   }
   .outline-btn:hover:not(:disabled) { color: var(--text-0); background: var(--bg-hover); }
@@ -641,7 +641,7 @@
   .summary-row strong { max-width: 65%; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
   .footer { display: flex; align-items: center; justify-content: space-between; flex-shrink: 0; padding-top: 18px; margin-top: 4px; border-top: 1px solid var(--line); }
   .footer-right, .dialog-actions { display: flex; align-items: center; gap: 8px; }
-  .skip, .back, .primary, .danger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: var(--r-sm); font-size: var(--fs-13); font-weight: 500; transition: color 140ms ease, background 140ms ease; }
+  .skip, .back, .primary, .danger { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: var(--r-md); font-size: var(--fs-13); font-weight: 500; transition: color 140ms ease, background 140ms ease; }
   .skip { color: var(--text-3); padding-inline: 8px; }
   .back { color: var(--text-1); }
   .skip:hover:not(:disabled), .back:hover:not(:disabled) { color: var(--text-0); background: var(--bg-hover); }
@@ -657,15 +657,15 @@
   .danger { color: var(--rec-text); background: color-mix(in srgb, var(--rec) 12%, transparent); }
   .danger:hover:not(:disabled) { background: color-mix(in srgb, var(--rec) 20%, transparent); }
   .dd { position: relative; }
-  .dd-trigger { display: flex; align-items: center; gap: 12px; width: 240px; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--bg-0); color: var(--text-1); font-size: var(--fs-13); }
+  .dd-trigger { display: flex; align-items: center; gap: 12px; width: 240px; height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: var(--r-md); background: var(--bg-0); color: var(--text-1); font-size: var(--fs-13); }
   .dd-trigger:hover { border-color: var(--line-strong); }
   .dd-value { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left; }
-  .dd-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 5; min-width: 100%; width: max-content; max-width: 360px; max-height: 200px; overflow-y: auto; padding: 4px; border: 1px solid var(--line-strong); border-radius: var(--r-md); background: var(--surface); box-shadow: var(--shadow-pop); }
-  .dd-item { display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 100%; min-height: 34px; padding: 7px 10px; border-radius: var(--r-sm); font-size: var(--fs-12); text-align: left; color: var(--text-2); }
+  .dd-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 5; min-width: 100%; width: max-content; max-width: 360px; max-height: 200px; overflow-y: auto; padding: 4px; border: 1px solid var(--line-strong); border-radius: calc(var(--r-xl) - 1px); background: var(--surface); box-shadow: var(--shadow-pop); }
+  .dd-item { display: flex; align-items: center; justify-content: space-between; gap: 18px; width: 100%; min-height: 34px; padding: 7px 10px; border-radius: var(--r-md); font-size: var(--fs-12); text-align: left; color: var(--text-2); }
   .dd-item.on { color: var(--text-0); }
   .dd-check { opacity: 0; }
   .dd-item.on .dd-check { opacity: 1; }
-  .dd-menu > :global(.slide-pill) { border-radius: var(--r-sm); background: var(--bg-3); }
+  .dd-menu > :global(.slide-pill) { border-radius: var(--r-md); background: var(--bg-3); }
   @keyframes spin { to { transform: rotate(360deg); } }
   @media (max-width: 760px) {
     .onboarding { padding: calc(var(--topbar-h) + 12px) 12px 12px calc(var(--sidebar-w) + 12px); }

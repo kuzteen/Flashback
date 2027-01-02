@@ -365,7 +365,7 @@
     grid-row: 1 / 3;
     width: 32px;
     height: 32px;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
   }
   .sk-line {
     width: 60%;

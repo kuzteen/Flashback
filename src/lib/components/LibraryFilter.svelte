@@ -137,7 +137,7 @@
     color: var(--text-1);
     background: var(--surface);
     border: 1px solid var(--line);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: color 0.15s ease, border-color 0.15s ease, background 0.15s ease;
   }
   .ctrl:hover {
@@ -172,7 +172,7 @@
     padding: 5px;
     background: var(--surface);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-md);
+    border-radius: var(--r-xl);
     box-shadow: var(--shadow-pop);
     z-index: 70;
   }
@@ -184,7 +184,7 @@
     font-size: var(--fs-13);
     text-align: left;
     color: var(--text-1);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: background 0.13s ease, color 0.13s ease;
   }
   .item:hover {
@@ -192,7 +192,7 @@
   }
   .menu > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
   }
   .item.on {
     color: var(--text-0);

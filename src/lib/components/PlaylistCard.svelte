@@ -379,7 +379,7 @@
     height: 34px;
     display: grid;
     place-items: center;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     color: var(--text-2);
     transition: background 0.14s ease, color 0.14s ease;
   }
@@ -400,7 +400,7 @@
     padding: 5px;
     background: var(--surface);
     border: 1px solid var(--line-strong);
-    border-radius: var(--r-md);
+    border-radius: var(--r-xl);
     box-shadow: var(--shadow-pop);
     z-index: 40;
   }
@@ -417,7 +417,7 @@
     font-size: var(--fs-13);
     color: var(--text-1);
     text-align: left;
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
     transition: background 0.12s ease, color 0.12s ease;
   }
   .menu button :global(svg) {
@@ -429,7 +429,7 @@
   }
   .menu > :global(.slide-pill) {
     background: var(--bg-3);
-    border-radius: var(--r-sm);
+    border-radius: var(--r-md);
   }
   .menu > :global(.slide-pill[data-tone='danger']) {
     background: color-mix(in srgb, var(--rec) 12%, transparent);
